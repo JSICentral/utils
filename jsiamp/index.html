@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>JSIAmp</title>
+<meta name="claude:search" content="JSIAmp, an Amiga Workbench-style music player in the spirit of AmigaAMP and Winamp. Open a folder of MOD, XM, MED, WAV, MP3 and IFF 8SVX files and play them in the browser, with a playlist, spectrum analyser, ten-band equaliser and a scrolling tracker pattern view. Star the tunes worth keeping. A Files screen opens zips, disk images, Workbench .info icons, WHDLoad slaves and text files to show what they are, and pulls the samples out of ProTracker mods as WAVs or saves a whole tune as an MP3. A Web screen searches online mod archives. Grey Workbench windows on a blue desktop.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Workbench;src:url(lib/workbench.woff2) format("woff2");font-display:block}
+:root{color-scheme:light;--desk:#0055aa;--face:#b4b4b4;--lit:#fff;--ink:#000;--title:#7aa0d8;--lcd:#00001c;--hot:#ff8a00}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--desk);color:var(--ink);font:16px/1.25 Workbench,"Courier New",monospace;overflow-x:clip;display:flex;flex-direction:column}
+button,input,select{font:inherit;color:inherit;border-radius:0;margin:0}
+button,select{background:var(--face);border:2px solid;border-color:var(--lit) var(--ink) var(--ink) var(--lit);min-height:36px;padding:0 10px;cursor:pointer;white-space:nowrap}
+button:active,button[aria-pressed=true]{border-color:var(--ink) var(--lit) var(--lit) var(--ink);background:var(--title)}
+:focus-visible{outline:2px solid var(--hot);outline-offset:1px}
+.win{background:var(--face);border:2px solid;border-color:var(--lit) var(--ink) var(--ink) var(--lit);display:flex;flex-direction:column}
+.win>header{display:flex;background:var(--title);border-bottom:2px solid var(--ink);align-items:stretch;height:30px;flex:none}
+.win>header h2{font:inherit;margin:0;padding:3px 8px;flex:1;white-space:nowrap;overflow:hidden}
+.win>header button{border-width:0 0 0 2px;border-color:var(--ink);background:none;min-height:0;width:44px;padding:0;display:grid;place-items:center}
+.win>header button::before{content:"";width:16px;height:12px;border:2px solid var(--ink);background:linear-gradient(var(--lit) 0 5px,transparent 0)}
+.win.shut>:not(header){display:none!important}
+.well{border:2px solid;border-color:var(--ink) var(--lit) var(--lit) var(--ink)}
+.lcd{background:var(--lcd);color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#bar{background:#fff;border-bottom:2px solid #000;display:flex;gap:16px;justify-content:space-between;align-items:center;padding:4px 10px;flex:none}
+#bar nav{display:flex;gap:4px}#bar nav button{min-height:44px;min-width:76px}
+#bar h1{font:inherit;margin:0}
+#desk{flex:1;display:grid;gap:10px;padding:10px;grid-template-columns:minmax(0,1fr);align-content:start}
+@media(min-width:700px){
+ #desk{grid-template:"play list" auto "eq list" auto "trk trk" minmax(230px,1fr)/minmax(330px,430px) minmax(0,1fr);align-content:stretch}
+ #play{grid-area:play}#eq{grid-area:eq;align-self:start}#list{grid-area:list;contain:size}#trk{grid-area:trk}
+ #list.shut{contain:none;align-self:start}#trk.shut{align-self:start}
+}
+body.over{outline:6px dashed var(--hot);outline-offset:-8px}
+</style>
+<div id="bar"><h1>JSIAmp 1.0</h1><nav><button id="toPlay" aria-pressed="true">Player</button><button id="toFiles" aria-pressed="false">Files</button><button id="toWeb" aria-pressed="false">Web</button></nav></div>
+<main id="desk">
+
+<style>
+#play .in{padding:10px;display:grid;gap:10px}
+#disp{display:grid;grid-template-columns:132px minmax(0,1fr);gap:4px 12px;padding:8px 10px;align-items:center}
+#time{font-size:44px;line-height:1;background:none;border:0;color:#fff;padding:0;text-align:left;min-height:44px}
+#name{grid-column:1/-1;white-space:nowrap;overflow:hidden;font-size:18px;color:#ffb35c;min-height:24px}
+#sub{grid-column:1/-1;font-size:15px;color:#a9c4f0;min-height:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#viz{width:100%;height:54px;display:block;cursor:pointer}
+input[type=range]{appearance:none;-webkit-appearance:none;background:none;width:100%;height:32px;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:16px;background:#777;border:2px solid;border-color:#000 #fff #fff #000}
+input[type=range]::-moz-range-track{height:12px;background:#777;border:2px solid;border-color:#000 #fff #fff #000}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:20px;margin-top:-4px;background:var(--title);border:2px solid;border-color:#fff #000 #000 #fff}
+input[type=range]::-moz-range-thumb{width:22px;height:16px;border-radius:0;background:var(--title);border:2px solid;border-color:#fff #000 #000 #fff}
+.keys{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.keys button{min-height:44px;padding:0;display:grid;place-items:center}
+.keys svg{width:22px;height:18px;fill:#000}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}
+.two label{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center}
+.modes{display:flex;flex-wrap:wrap;gap:4px}.modes button{flex:1 1 auto;min-height:40px}
+#led::after{content:"";display:inline-block;width:14px;height:8px;margin-left:8px;border:1px solid #000;background:#400}
+#led[aria-pressed=true]::after{background:#ff2a00}
+</style>
+<section class="win" id="play" aria-label="Player">
+ <header><h2>Player</h2></header>
+ <div class="in">
+  <div id="disp" class="well lcd">
+   <button id="time" title="Switch between elapsed and remaining time">0:00</button>
+   <canvas id="viz" role="img" aria-label="Spectrum analyser. Click to change the display."></canvas>
+   <div id="name">Loading the player...</div>
+   <div id="sub"></div>
+  </div>
+  <input type="range" id="pos" min="0" max="1000" value="0" aria-label="Position in tune">
+  <div class="keys">
+   <button id="prev" aria-label="Previous tune" title="Previous (Z)"><svg viewBox="0 0 22 18"><path d="M1 1h3v16H1zM12 1v16L4 9zM21 1v16l-8-8z"/></svg></button>
+   <button id="go" aria-label="Play" title="Play (X)"><svg viewBox="0 0 22 18"><path d="M5 1l13 8-13 8z"/></svg></button>
+   <button id="pause" aria-label="Pause" title="Pause (C)"><svg viewBox="0 0 22 18"><path d="M5 1h4v16H5zM13 1h4v16h-4z"/></svg></button>
+   <button id="stop" aria-label="Stop" title="Stop (V)"><svg viewBox="0 0 22 18"><path d="M4 2h14v14H4z"/></svg></button>
+   <button id="next" aria-label="Next tune" title="Next (B)"><svg viewBox="0 0 22 18"><path d="M18 1h3v16h-3zM10 1v16l8-8zM1 1v16l8-8z"/></svg></button>
+   <button id="keep" aria-label="Keep this tune" title="Keep this tune (K)"><svg viewBox="0 0 22 18"><path d="M11 0l3 6 7 1-5 4 1 7-6-3-6 3 1-7-5-4 7-1z"/></svg></button>
+  </div>
+  <div class="two">
+   <label>Volume <input type="range" id="vol" min="0" max="100" value="80"></label>
+   <label title="Amiga tunes are split hard left and right. Turn this down for headphones.">Stereo <input type="range" id="wide" min="0" max="100" value="100"></label>
+  </div>
+  <div class="modes"><button id="shuf" aria-pressed="false">Shuffle</button><button id="rep">Repeat: off</button><button id="led" aria-pressed="false" title="The Amiga's low-pass filter, wired to the power light">Filter</button></div>
+ </div>
+</section>
+
+<style>
+#list .tools{display:flex;flex-wrap:wrap;gap:6px;padding:8px}
+#list .tools button{flex:1 1 auto;min-height:40px}
+#list .find{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:0 8px 8px}
+#q{background:#fff;border:2px solid;border-color:#000 #fff #fff #000;padding:0 8px;min-height:40px;width:100%}
+#kind{min-height:40px}
+#rows{list-style:none;margin:0 8px;padding:0;flex:1 1 0;min-height:260px;overflow-y:auto;scrollbar-color:var(--title) #333}
+#rows li{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;align-items:stretch;content-visibility:auto;contain-intrinsic-size:auto 40px}
+#rows button{background:none;border:0;min-height:40px;color:inherit}
+#rows .t{text-align:left;overflow:hidden;text-overflow:ellipsis;padding:0 8px}
+#rows span{align-self:center;color:#a9c4f0;font-size:15px}
+#rows .k{padding:0;display:grid;place-items:center}
+#rows .k svg{width:20px;height:18px;fill:none;stroke:#7a93bd;stroke-width:1.5}
+#rows .kept .k svg{fill:var(--hot);stroke:var(--hot)}
+#rows .on{background:#0055aa}#rows .on span{color:#fff}
+#rows .bad .t{color:#ff9d8a;text-decoration:line-through}
+#rows .ghost .t{color:#8b97ad}
+#rows .none{display:block;padding:18px 12px;line-height:1.5;color:#cfe0ff}
+#list footer{padding:8px;display:flex;gap:8px;align-items:center;justify-content:space-between}
+#msg{line-height:1.3;font-size:15px}
+@media(min-width:700px){#rows{min-height:0}}
+@media(max-width:699px){#rows{flex:none;height:52vh}}
+</style>
+<section class="win" id="list" aria-label="Playlist">
+ <header><h2 id="count">Playlist</h2><button data-shut="list" aria-label="Roll up or open the playlist"></button></header>
+ <div class="tools"><button id="folder">Open folder</button><button id="files">Add files</button><button id="copy">Copy kept list</button><button id="clear">Clear</button></div>
+ <div class="find"><input id="q" type="search" placeholder="Find a tune" aria-label="Find a tune" autocomplete="off"><select id="kind" aria-label="Show"><option value="">All</option><option value="mod">Mods</option><option value="audio">Wavs, mp3s</option><option value="kept">Kept</option></select></div>
+ <ul id="rows" class="well lcd"></ul>
+ <footer><span id="msg" role="status"></span></footer>
+</section>
+<input type="file" id="fFolder" webkitdirectory multiple hidden><input type="file" id="fFiles" multiple hidden>
+
+<style>
+#eq .in{padding:8px 10px;display:grid;gap:6px}
+#eq .top{display:flex;gap:6px}#eq .top select{flex:1;min-height:40px}#eq .top button{min-height:40px}
+#bands{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));text-align:center;font-size:14px}
+#bands label{display:grid;justify-items:center;gap:2px}
+#bands label:first-child{border-right:2px solid #777}
+#bands input{writing-mode:vertical-lr;direction:rtl;width:28px;height:96px;touch-action:none}
+#bands input::-webkit-slider-runnable-track{height:100%;width:12px;margin:0 auto}
+#bands input::-moz-range-track{height:100%;width:8px}
+#bands input::-webkit-slider-thumb{width:22px;height:14px;margin:0 0 0 -7px}
+#bands input::-moz-range-thumb{width:18px;height:10px}
+</style>
+<section class="win" id="eq" aria-label="Equaliser">
+ <header><h2>Equaliser</h2><button data-shut="eq" aria-label="Roll up or open the equaliser"></button></header>
+ <div class="in">
+  <div class="top"><button id="eqOn" aria-pressed="true">On</button><select id="preset" aria-label="Equaliser preset"></select></div>
+  <div id="bands"></div>
+ </div>
+</section>
+
+<style>
+#trk .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,250px);gap:8px;padding:8px;flex:1;min-height:0}
+#pat{width:100%;height:100%;display:block;position:absolute;inset:0}
+#patbox{position:relative;min-height:190px}
+#info{margin:0;padding:8px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:15px;color:#cfe0ff;contain:size;min-height:190px}
+@media(max-width:699px){#trk .in{grid-template-columns:minmax(0,1fr)}#patbox{height:260px}#info{height:220px}}
+</style>
+<section class="win" id="trk" aria-label="Tracker">
+ <header><h2 id="trkT">Tracker</h2><button data-shut="trk" aria-label="Roll up or open the tracker"></button></header>
+ <div class="in"><div id="patbox" class="well lcd"><canvas id="pat" role="img" aria-label="Pattern data scrolling as the tune plays"></canvas></div><pre id="info" class="well lcd" tabindex="0" aria-label="Sample names and tune details"></pre></div>
+</section>
+</main>
+
+<style>
+#fscr{flex:1;display:grid;gap:10px;padding:10px;grid-template-columns:minmax(0,1fr);align-content:start}
+#fscr .tools{display:flex;gap:6px;padding:8px}#fscr .tools button{flex:1 1 auto;min-height:40px}
+#fq{background:#fff;border:2px solid;border-color:#000 #fff #fff #000;padding:0 8px;min-height:40px;margin:0 8px 8px}
+#frows{list-style:none;margin:0 8px 8px;padding:0;height:40vh;overflow-y:auto;scrollbar-color:var(--title) #333}
+#frows li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;content-visibility:auto;contain-intrinsic-size:auto 40px}
+#frows button{background:none;border:0;min-height:40px;text-align:left;overflow:hidden;text-overflow:ellipsis;color:#fff}
+#frows i{font-style:normal;color:#8fa9d6}
+#frows span{color:#ffb35c;font-size:15px;padding-right:10px}
+#frows .on{background:#0055aa}#frows .on i{color:#cfe0ff}
+#frows .none{display:block;padding:18px 12px;line-height:1.5;color:#cfe0ff}
+#view .in{padding:10px;display:grid;gap:10px;align-content:start;grid-template-columns:minmax(0,1fr)}
+#what{margin:0;font:inherit;font-size:24px;min-height:30px}
+#card{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:flex-start}
+#pics{display:flex;gap:14px;flex-wrap:wrap}#pics:empty{display:none}
+#pics figure{margin:0;text-align:center;font-size:15px}#pics canvas{image-rendering:pixelated;display:block;margin:0 auto 4px}#pics img{max-width:100%;max-height:260px}
+#facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0;flex:1 1 260px}#facts dt{color:#333}#facts dd{margin:0;overflow-wrap:anywhere}
+#vact{display:flex;gap:6px;flex-wrap:wrap}#vact:empty,#vmsg:empty{display:none}#vmsg{margin:0;flex:none}#vact button{background:var(--title);min-height:44px}
+.tabs{display:flex;gap:4px}.tabs button{min-height:40px;flex:0 1 110px}
+#vtext{margin:0;padding:10px;overflow:auto;white-space:pre;font:16px/1.25 Workbench,"Courier New",monospace;color:#e4edff;height:60vh}
+#vmore{justify-self:start}
+#smp{display:flex;flex-direction:column;gap:8px}#smp div{display:flex;gap:6px;flex-wrap:wrap}#smp div button,#smp select{min-height:44px}#smp div button:first-child{background:var(--title)}#smp button:disabled{color:#666}#smp p{margin:0}
+#smp ul{list-style:none;margin:0;padding:0;background:var(--lcd);color:#e4edff;border:2px solid;border-color:#000 #fff #fff #000;overflow-y:auto;flex:1 1 auto;min-height:0}
+#smp li{display:flex;align-items:center;gap:8px;padding:3px 6px}#smp label{flex:1;display:flex;align-items:center;gap:10px;min-height:40px;cursor:pointer}#smp label span{flex:1;overflow:hidden;text-overflow:ellipsis}#smp i{font-style:normal;color:#ffb35c;font-size:15px;white-space:nowrap}
+#smp input{appearance:none;width:22px;height:22px;flex:none;border:2px solid #a9c4f0;margin:0;cursor:pointer}#smp input:checked{background:var(--hot);box-shadow:inset 0 0 0 3px var(--lcd)}#smp li button{min-width:84px;color:#000;flex:none}
+@media(min-width:700px){#fscr:not([hidden]){grid-template:minmax(480px,1fr)/minmax(270px,2fr) minmax(0,3fr);align-content:stretch}#flist,#view{contain:size}#frows{flex:1;height:auto;min-height:0}#view .in{flex:1;min-height:0;display:flex;flex-direction:column}#vtext{flex:1 1 0;height:auto;min-height:0}#vmore{align-self:start}#card,#what,.tabs,#vact{flex:none}#smp:not([hidden]){flex:1 1 0;min-height:0}}
+</style>
+<main id="fscr" hidden>
+<section class="win" id="flist" aria-label="Files">
+ <header><h2>Files</h2></header>
+ <div class="tools"><button id="folder2">Open folder</button><button id="files2">Add files</button><button id="fclear">Clear</button></div>
+ <input id="fq" type="search" placeholder="Find a file" aria-label="Find a file" autocomplete="off">
+ <ul id="frows" class="well lcd"></ul>
+</section>
+<section class="win" id="view" aria-label="File viewer">
+ <header><h2 id="vname">Viewer</h2></header>
+ <div class="in"><h3 id="what">Pick a file to see what it is</h3><div id="card"><div id="pics"></div><dl id="facts"></dl></div><div id="vact"></div><p id="vmsg" role="status"></p>
+ <div class="tabs"><button data-tab="read" aria-pressed="true">Read</button><button data-tab="words" aria-pressed="false">Words</button><button data-tab="hex" aria-pressed="false">Hex</button></div>
+ <pre id="vtext" class="well lcd" tabindex="0" aria-label="File contents"></pre><div id="smp" hidden></div><button id="vmore" hidden>Show more</button></div>
+</section>
+</main>
+
+<style>
+#web:not([hidden]){flex:1;padding:10px;display:grid;gap:10px;grid-template-columns:minmax(0,1fr);align-content:start;width:100%;max-width:1100px;margin:0 auto}
+#web .in{padding:12px;display:grid;gap:12px}#web p{margin:0;line-height:1.45}
+#web input{background:#fff;border:2px solid;border-color:#000 #fff #fff #000;padding:0 10px;min-height:48px;width:100%;font-size:18px}
+#web label{display:grid;gap:6px}
+#sites{display:grid;gap:10px}
+#sites article{background:var(--lcd);color:#e4edff;border:2px solid;border-color:#000 #fff #fff #000;padding:12px;display:grid;gap:10px;grid-template-rows:auto 1fr auto}
+#sites h3{margin:0;font:inherit;font-size:20px;color:#ffb35c}#sites div{display:flex;flex-wrap:wrap;gap:6px}
+.go{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;background:var(--face);color:#000;text-decoration:none;border:2px solid;border-color:var(--lit) var(--ink) var(--ink) var(--lit)}
+.go.main,#bring{background:var(--title)}#bring{min-height:48px;padding:0 16px;justify-self:start}
+#web .pair{display:grid;gap:10px}#wlout{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#wlout .now{background:var(--title);min-height:44px}#wlout .note{flex-basis:100%}#wlout .note:empty{display:none}
+@media(min-width:760px){#sites{grid-template-columns:repeat(3,minmax(0,1fr))}#web .pair{grid-template-columns:1fr 1fr}}
+</style>
+<main id="web" hidden>
+<section class="win" aria-label="Find tunes on the web">
+ <header><h2>Find tunes on the web</h2></header>
+ <div class="in">
+  <label>Name of a tune, or part of it<input id="wq" type="search" placeholder="trance" autocomplete="off"></label>
+  <div id="sites"></div>
+ </div>
+</section>
+<div class="pair">
+<section class="win" aria-label="Play what you downloaded">
+ <header><h2>Play what you downloaded</h2></header>
+ <div class="in"><p>The sites open in a new tab. Download a tune there, then pick it here, or drag it onto this page.</p><button id="bring">Play a download</button></div>
+</section>
+<section class="win" aria-label="Got a link to a tune">
+ <header><h2>Got a link to a tune?</h2></header>
+ <div class="in"><label>Paste a Mod Archive or AMP link<input id="wl" type="url" placeholder="https://" autocomplete="off"></label><p id="wlout" role="status"></p></div>
+</section>
+</div>
+</main>
+<input type="file" id="fWeb" multiple hidden>
+<script type="module" src="app.js"></script>
+</body>
+</html>

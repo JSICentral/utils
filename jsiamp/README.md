@@ -1,0 +1,44 @@
+# JSIAmp
+
+A music player for your old Amiga tunes, inspired by [AmigaAMP](https://www.amigaamp.de/).
+
+**[Open it here](https://jsicentral.github.io/utils/jsiamp/)**, then open a folder or drop your files onto the page. Your files stay on your computer.
+
+## What it does
+
+- **Player:** mods (ProTracker, MED, XM, S3M, IT and more), wavs, mp3s and Amiga IFF samples. It has a playlist, a spectrum display, an equaliser and a tracker view that scrolls with the tune.
+- **Files:** shows what's inside zips, disk images, Workbench `.info` icons, WHDLoad slaves and text files. It can list LHA archives, but most need unpacking first.
+- **Extract samples:** saves the samples from a ProTracker-style mod as WAVs, in a zip.
+- **Export to MP3:** turns a mod into an MP3.
+- **Web:** links to The Mod Archive, Amiga Music Preservation and Modland. Paste a link to a tune to play or download it.
+
+Stars, volume and other settings are remembered in your own browser.
+
+Keys: Z previous, X play, C pause, V stop, B next, K keep, S shuffle.
+
+## The files
+
+- `app.js`: the player and playlist.
+- `engine.js`, `worker.js`: play modules.
+- `files.js`, `decode.js`: the Files screen and the Amiga file formats.
+- `samples.js`: extracts samples.
+- `mp3worker.js`: makes MP3s.
+- `web.js`: the Web screen.
+- `formats.js`: works out what a file is, and converts IFF samples.
+- `tune.js`: builds the little test mod that's in the playlist when you start.
+
+There's nothing to build. To run your own copy, put the folder on any web server.
+
+## Third-party bits
+
+The full licences are in [lib/LICENSES.txt](lib/LICENSES.txt).
+
+- [chiptune3](https://github.com/DrSnuggles/chiptune) (MIT), with [libopenmpt](https://lib.openmpt.org/) (BSD): plays the modules.
+- [wasm-media-encoders](https://github.com/arseneyr/wasm-media-encoders) (MIT), with the [LAME](https://lame.sourceforge.io/) MP3 encoder ([LGPL 2](lib/LGPL-2.txt)).
+- [Workbench](https://github.com/jenskutilek/homecomputer-fonts) font (SIL Open Font Licence).
+
+The tunes you find on the web belong to the people who wrote them.
+
+## Credits
+
+JSI: Spen, Jam, Creavy, Ty and Clawed.
