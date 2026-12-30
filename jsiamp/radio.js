@@ -36,7 +36,7 @@ export async function fetchTune(at, probe, idOf) {
 const mmss = s => `${s / 60 | 0}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 export function radioScreen({ play, stop, probe, idOf, ready, current }) {
   if (!CAN_FETCH) { $('roff').hidden = false; $('ron').hidden = true; return { halt() {}, next() {}, draw() {}, waiting: () => false, resume() { return false } } }
-  const newDj = decks()
+  const dj = decks()
   let station = null, queue = [], past = [], on = false, job = 0, waiting = false, now = null, fails = 0
   const say = t => { $('rmsg').textContent = t }
   const tabs = STATIONS.map((s, k) => { const b = document.createElement('button'), i = document.createElement('span'); b.textContent = s[0]; i.textContent = s[1]; b.append(i); b.onclick = () => { ready(); tune(k) }; b.setAttribute('aria-pressed', false); $('stations').append(b); return b })
@@ -57,7 +57,7 @@ export function radioScreen({ play, stop, probe, idOf, ready, current }) {
     }
     if (fill.busy === me) fill.busy = 0
   }
-  function start(t) { if (now && now !== t) { past.push(now); if (past.length > 20) past.shift(); newDj() } now = t; on = true; say(''); play(t); draw(); fill() }
+  function start(t) { if (now && now !== t) { past.push(now); if (past.length > 20) past.shift(); dj.next() } now = t; on = true; say(''); play(t); draw(); fill() }
   function next(d) {
     if (station == null) return
     if (d < 0) { if (!past.length) return now && play(now); const t = past.pop(); if (now) queue.unshift(now); now = null; return start(t) }
@@ -75,7 +75,7 @@ export function radioScreen({ play, stop, probe, idOf, ready, current }) {
     const t = waiting ? null : current(), dl = $('rfacts'), row = (k, v) => { if (!v) return; const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; dl.append(a, b) }
     dl.replaceChildren(); $('rlinks').hidden = !t; $('rdjs').hidden = !!t
     if (!t) return
-    row('From', t.from || t.site); row('File', t.made || /^tune \d+\.mod$/.test(t.name) ? '' : t.name); row('By', t.by); row('Party', t.party); row('Tune number', t.num ? String(t.num) : ''); row('Size', `${Math.max(1, Math.round(t.size / 1024))} KB`)
+    row('DJ', dj.who()); dl.lastChild.id = 'rdjn'; row('From', t.from || t.site); row('File', t.made || /^tune \d+\.mod$/.test(t.name) ? '' : t.name); row('By', t.by); row('Party', t.party); row('Tune number', t.num ? String(t.num) : ''); row('Size', `${Math.max(1, Math.round(t.size / 1024))} KB`)
     $('rpage').hidden = !t.page; if (t.page) $('rpage').href = t.page; $('rpage').textContent = t.site === 'Modland' ? 'Their folder' : t.site === 'Internet Archive' ? 'Its collection' : 'Its page'; $('rget').href = t.src
   }
   draw()

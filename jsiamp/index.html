@@ -80,7 +80,7 @@ body.over{outline:6px dashed var(--hot);outline-offset:-8px}
    <button id="radd" aria-label="Add this tune to a playlist" title="Add to a playlist (K)"><svg viewBox="0 0 22 18"><path d="M9 2h4v5h5v4h-5v5H9v-5H4V7h5z"/></svg></button>
   </div>
   <label id="rvolb">Volume <input type="range" id="rvol" min="0" max="100"></label>
-  <div id="rdeck"><button id="dj" aria-label="See a bigger photo of the DJ" title="On the decks" hidden><img id="djs" alt="One of JSI at the decks, in black and white" width="104" height="104"></button><div><p id="rdjs">On the decks: Spen and Jam</p><dl id="rfacts"></dl></div></div>
+  <div id="rdeck"><button id="dj" aria-label="See a bigger photo of the DJ" title="On the decks" hidden><img id="djs" alt="One of JSI at the decks, in black and white" width="104" height="104"></button><div><p id="rdjs"></p><dl id="rfacts"></dl></div></div>
   <div id="rlinks" hidden><a id="rpage" class="go" target="_blank" rel="noopener">Its page</a><a id="rget" class="go" target="_blank" rel="noopener">Download</a><button id="rlook">Open in Files</button></div>
  </div>
 </section>
@@ -339,7 +339,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:16px;border-radius:0;backg
 <script>
 // Change the version here with every release. On GitHub Pages it is added to each file's address, so a browser never
 // mixes a new page with old code it saved earlier.
-const JSIAMP = '1.6', FRESH = location.hostname.endsWith('github.io') || location.hash === '#fresh' ? '?v=' + JSIAMP : ''
+const JSIAMP = '1.6.1', FRESH = location.hostname.endsWith('github.io') || location.hash === '#fresh' ? '?v=' + JSIAMP : ''
 if (FRESH) {
   const map = document.createElement('script'); map.type = 'importmap'
   map.textContent = JSON.stringify({ imports: Object.fromEntries(['decode', 'dj', 'engine', 'files', 'formats', 'lha', 'lists', 'radio', 'samples', 'sources', 'trackers', 'tune', 'web'].map(f => ['./' + f + '.js', './' + f + '.js' + FRESH])) })
