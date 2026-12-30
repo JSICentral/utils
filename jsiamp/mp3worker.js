@@ -1,5 +1,4 @@
 // Turns a module into an MP3: renders it with the same engine as the player, and encodes as it goes.
-import { makeEngine } from './engine.js'
 import { createEncoder } from './lib/media-encoders.js'
 import mp3 from './lib/mp3-wasm.js'
 
@@ -11,6 +10,7 @@ function id3(title) { // a small ID3v2.3 tag, so players show the name
 }
 onmessage = async ({ data: { buf, name } }) => {
   try {
+    const { makeEngine } = await import('./engine.js' + location.search)
     let got; const run = await makeEngine(m => got = m)
     run({ cmd: 'load', id: 1, buf, rate: RATE })
     if (got.cmd !== 'meta' || !got.dur) throw Error('not a module')

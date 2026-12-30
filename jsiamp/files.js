@@ -72,7 +72,7 @@ export function filesScreen({ addTunes, playTune, hushTune }) {
   const stopMp3 = () => { if (mp3) { mp3.w.terminate(); mp3.b.textContent = 'Export to MP3'; mp3 = null } }
   function toMp3(name, u, b) {
     if (mp3) { stopMp3(); $('vmsg').textContent = 'Export stopped.'; return }
-    const w = new Worker(new URL('mp3worker.js', import.meta.url), { type: 'module' }), out = stem(name) + '.mp3', bad = () => { stopMp3(); $('vmsg').textContent = 'Could not turn this one into an MP3.' }
+    const w = new Worker(new URL('mp3worker.js' + new URL(import.meta.url).search, import.meta.url), { type: 'module' }), out = stem(name) + '.mp3', bad = () => { stopMp3(); $('vmsg').textContent = 'Could not turn this one into an MP3.' }
     mp3 = { w, b }; b.textContent = 'Stop, 0% done'; $('vmsg').textContent = 'Making the MP3...'
     w.onerror = bad
     w.onmessage = async ({ data: m }) => {

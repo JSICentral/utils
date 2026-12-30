@@ -3,7 +3,7 @@ import { jsiTune } from './tune.js'
 import { filesScreen } from './files.js'
 import { webScreen } from './web.js'
 
-const VERSION = '1.1'
+const VERSION = JSIAMP // set in index.html
 const $ = id => document.getElementById(id)
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('jsiamp.' + k)) ?? d } catch { return d } }, set(k, v) { try { localStorage.setItem('jsiamp.' + k, JSON.stringify(v)) } catch {} } }
 const mmss = s => { s = Math.max(0, Math.floor(s || 0)); return `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}` }
@@ -58,7 +58,7 @@ async function onPage() {
   catch (e) { console.error(e); engineUp.no(e) }
 }
 try {
-  const w = new Worker(new URL('worker.js', import.meta.url), { type: 'module' }); let up = false, gone = false
+  const w = new Worker(new URL('worker.js' + new URL(import.meta.url).search, import.meta.url), { type: 'module' }); let up = false, gone = false
   const swap = () => { if (!up && !gone) { gone = true; w.terminate(); onPage() } }
   w.onerror = swap; setTimeout(swap, 15000)
   w.onmessage = e => { if (gone) return; if (e.data.cmd === 'ready') { up = true; send = (m, t) => w.postMessage(m, t || []); engineUp.ok('worker') } else if (e.data.cmd === 'dead') swap(); else fromEngine(e.data) }

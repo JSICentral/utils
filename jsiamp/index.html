@@ -270,6 +270,16 @@ input[type=range]::-moz-range-thumb{width:22px;height:16px;border-radius:0;backg
 </div>
 </main>
 <input type="file" id="fWeb" multiple hidden>
-<script type="module" src="app.js"></script>
+<script>
+// Change the version here with every release. On GitHub Pages it is added to each file's address, so a browser never
+// mixes a new page with old code it saved earlier.
+const JSIAMP = '1.1', FRESH = location.hostname.endsWith('github.io') || location.hash === '#fresh' ? '?v=' + JSIAMP : ''
+if (FRESH) {
+  const map = document.createElement('script'); map.type = 'importmap'
+  map.textContent = JSON.stringify({ imports: Object.fromEntries(['decode', 'engine', 'files', 'formats', 'samples', 'tune', 'web'].map(f => ['./' + f + '.js', './' + f + '.js' + FRESH])) })
+  document.head.append(map)
+}
+{ const s = document.createElement('script'); s.type = 'module'; s.src = 'app.js' + FRESH; document.body.append(s) }
+</script>
 </body>
 </html>
