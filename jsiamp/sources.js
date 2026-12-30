@@ -75,3 +75,13 @@ export const hardcore = async () => choose(await once('hc', async () => {
   const r = await fetch('https://archive.org/metadata/trackerhcfiles'); if (!r.ok) throw Error('site')
   return ((await r.json()).files || []).filter(f => TUNE.test(base(f.name))).map(f => ({ path: f.name, size: +f.size || 0, src: 'https://archive.org/cors/trackerhcfiles/' + f.name.split('/').map(encodeURIComponent).join('/') }))
 }), () => true, p => ({ page: 'https://archive.org/details/trackerhcfiles', by: p.includes('/') ? p.split('/')[0] : '' }))
+// Aminet itself doesn't let other pages fetch its files, but the Internet Archive has the Aminet Set 1 CDs from January 1995.
+// The mods are on the fourth disc, one LHA archive each, in a folder for each style.
+export const aminet = async () => choose(await once('aminet', async () => {
+  const r = await fetch(`${IA}aminet-set-1/${encodeURIComponent('Aminet Set 1 (1995)(GTI - Schatztruhe)(Disc 4 of 4)[!][Jan 1995][15122401].iso')}/`); if (!r.ok) throw Error('site')
+  const out = [], doc = new DOMParser().parseFromString(await r.text(), 'text/html')
+  for (const a of doc.querySelectorAll('td a[href*="Aminet%2Fmods%2F"]')) {
+    const path = a.textContent.trim(), td = a.closest('tr').querySelectorAll('td'); if (/\.(lha|lzh)$/i.test(path)) out.push({ path, size: +td[td.length - 1].textContent || 0, src: new URL(a.getAttribute('href'), 'https://archive.org/').href })
+  }
+  return out
+}), () => true, () => ({ page: 'https://archive.org/details/aminet-set-1', from: 'Aminet Set 1, Internet Archive' }))

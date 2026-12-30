@@ -1,5 +1,7 @@
 // Reads the files you find in an Amiga folder: icons, WHDLoad slaves, disks, archives, programs and text.
 // identify(bytes, name) -> { what, facts: [[label, value]], images, text, children, note }
+import { unpack } from './lha.js'
+import { guess, sniff } from './formats.js'
 const S = (u, o, n) => { let s = ''; for (let i = o; i < o + n && i < u.length; i++) s += String.fromCharCode(u[i]); return s }
 const Z = (u, o) => { let e = o; while (e < u.length && u[e]) e++; return latin(u.subarray(o, e)) }
 const view = u => new DataView(u.buffer, u.byteOffset, u.length)
@@ -164,15 +166,39 @@ function zip(u) {
 function lha(u) {
   if (!/^-l[hz][0-9ds]-$/.test(S(u, 2, 5))) return
   const d = view(u), kids = []; let p = 0
-  while (p + 24 < u.length && u[p] && /^-l[hz].-$/.test(S(u, p + 2, 5))) {
-    const m = S(u, p + 2, 5), lev = u[p + 20]; let cs = d.getUint32(p + 7, true), sz = d.getUint32(p + 11, true), nm = '', dir = '', data, ext = 0, q
-    if (lev < 2) { nm = Z(u.subarray(0, p + 22 + u[p + 21]), p + 22); data = p + 2 + u[p]; if (lev === 1) { q = data; ext = d.getUint16(q - 2, true) } } else { data = p + d.getUint16(p, true); q = p + 26; ext = d.getUint16(p + 24, true) }
-    while (ext > 2 && q + ext <= u.length) { const b = u.subarray(q + 1, q + ext - 2); if (u[q] === 1) nm = latin(b); if (u[q] === 2) dir = latin(b).replace(/\xff/g, '/'); q += ext; if (lev === 1) { data = q; cs -= ext } ext = d.getUint16(q - 2, true) }
-    const path = (dir && !dir.endsWith('/') ? dir + '/' : dir) + nm.replace(/\\/g, '/'), at = data
-    if (m !== '-lhd-' && path) kids.push({ path, size: sz, get: async () => { if (m === '-lh0-' || m === '-lz4-') return u.subarray(at, at + sz); throw Error('I can list what is in an LHA archive but not unpack it. Unpack it with 7-Zip, then open the folder.') } })
+  while (p + 21 < u.length && u[p] && /^-l[hz].-$/.test(S(u, p + 2, 5))) {
+    const m = S(u, p + 2, 5), lev = u[p + 20], sz = d.getUint32(p + 11, true); let cs = d.getUint32(p + 7, true), nm = '', dir = '', data, ext = 0, q, crc
+    if (lev > 2) break
+    if (lev < 2) { const n = u[p + 21], e = p + 22 + n; nm = Z(u.subarray(0, e), p + 22); if (e + 2 <= p + 2 + u[p]) crc = d.getUint16(e, true); data = p + 2 + u[p]; if (lev === 1) { q = data; ext = d.getUint16(q - 2, true) } }
+    else { data = p + d.getUint16(p, true); crc = d.getUint16(p + 21, true); q = p + 26; ext = d.getUint16(p + 24, true) }
+    while (ext > 2 && q + ext <= u.length) { const b = u.subarray(q + 1, q + ext - 2); if (u[q] === 1) nm = latin(b).replace(/\0.*$/s, ''); if (u[q] === 2) dir = latin(b).replace(/\xff/g, '/'); q += ext; if (lev === 1) { data = q; cs -= ext } ext = d.getUint16(q - 2, true) }
+    const path = (dir && !dir.endsWith('/') ? dir + '/' : dir) + nm.replace(/[\\\xff]/g, '/'), at = data, len = cs
+    if (m !== '-lhd-' && path && !path.endsWith('/')) kids.push({ path, size: sz, get: async () => unpack(u.subarray(at, at + len), m, sz, crc) })
+    if (data + cs <= p) break
     p = data + cs
   }
-  return { what: 'LHA archive', archive: true, facts: [['Files', String(kids.length)]], children: kids, text: 'Amiga LHA archive. The file names are listed, but to open most of the files you need to unpack it first, with 7-Zip for example.' }
+  return { what: 'LHA archive', archive: true, facts: [['Files', String(kids.length)], ['Unpacked', size(kids.reduce((a, k) => a + k.size, 0))]], children: kids }
+}
+
+/* ---- tunes inside archives ---- */
+export const PACK = /\.(lha|lzh|zip)$/i
+// The modules in an archive, as [File, path]. Most have a tune's name; the rest are checked by what's in them.
+export async function modsIn(file, most = Infinity) {
+  if (!PACK.test(file.name) || file.size > 5e7) return []
+  const u = new Uint8Array(await file.arrayBuffer()); let r; try { r = zip(u) || lha(u) } catch {}
+  const out = []
+  for (const k of r?.children || []) {
+    const name = k.path.split('/').pop(), g = guess(name); if (g && g !== 'mod' || k.size < 64 || k.size > 2e7) continue
+    try { const b = await k.get(); if (g || sniff(b) === 'mod') out.push([new File([b], name), k.path]) } catch {}
+    if (out.length >= most) break
+  }
+  return out
+}
+// Whatever an archive site sent, squashed or not, down to the one tune inside it. want: the tune's own name, if known
+export async function oneTune(f, want) {
+  if (/\.gz$/i.test(f.name)) { const o = new File([await new Response(f.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()], f.name.slice(0, -3)); o.made = f.made; return o }
+  if (!PACK.test(f.name)) return f
+  const l = await modsIn(f); return (l.find(x => x[0].name === want) || l.sort((a, b) => b[0].size - a[0].size)[0])?.[0] || null
 }
 
 /* ---- everything else ---- */

@@ -1,6 +1,7 @@
 // JSI Radio: an endless list. Tunes are fetched one at a time, straight from the archives, up to ten ahead.
 import { grab, CAN_FETCH } from './web.js'
-import { modArchive, amp, modland, anthology, hardcore, heard, PT, XM, S3M, IT, MED, MED0, MODS } from './sources.js'
+import { oneTune } from './decode.js'
+import { modArchive, amp, modland, anthology, hardcore, aminet, heard, PT, XM, S3M, IT, MED, MED0, MODS } from './sources.js'
 const $ = id => document.getElementById(id), pick = a => a[Math.random() * a.length | 0], AHEAD = 10, GAP = 900
 const wait = ms => new Promise(r => setTimeout(r, ms))
 
@@ -18,16 +19,16 @@ const STATIONS = [
   ['Mods Anthology', 'The classic 1996 Amiga CDs', () => anthology()],
   ['Techno and dance', 'From the Mods Anthology CDs', () => anthology('D-Techno')],
   ['Party compos', 'Demo party competition entries', () => anthology('Compos')],
+  ['Aminet', 'From the 1995 Aminet Set CDs', aminet],
   ['Hardcore', 'Gabber: loud, fast and rude', hardcore],
   ['MED corner', 'Made with OctaMED', () => modland({ kinds: [MED, MED, MED0] })],
   ['New in', 'The latest additions to Modland', () => modland({ kinds: MODS, fresh: true })]
 ]
 
-const gunzip = async f => /\.gz$/i.test(f.name) ? new File([await new Response(f.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()], f.name.slice(0, -3)) : f
 // Fetch one tune and check that it plays. null: that one was no good
 export async function fetchTune(at, probe, idOf) {
-  const f = await gunzip(await grab(at.src, at.name)), p = await probe(f); if (!p) return null
-  return { id: idOf(f), file: f, name: f.name, path: at.by ? `${at.by}/${f.name}` : f.name, kind: 'mod', size: f.size, secs: p.dur, title: p.title, type: p.type, src: at.src, by: at.by || p.artist || '', site: at.site, page: at.page, num: at.num, party: at.party, made: !!f.made }
+  const got = await grab(at.src, at.name), f = await oneTune(got), p = f && await probe(f); if (!p) return null
+  return { id: idOf(f), file: f, name: f.name, path: at.by ? `${at.by}/${f.name}` : f.name, kind: 'mod', size: f.size, secs: p.dur, title: p.title, type: p.type, src: at.src, by: at.by || p.artist || '', site: at.site, page: at.page, from: at.from, num: at.num, party: at.party, made: !!got.made }
 }
 
 /* ---------- the screen ---------- */
@@ -72,7 +73,7 @@ export function radioScreen({ play, stop, probe, idOf, ready, current }) {
     const t = waiting ? null : current(), dl = $('rfacts'), row = (k, v) => { if (!v) return; const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; dl.append(a, b) }
     dl.replaceChildren(); $('rlinks').hidden = !t
     if (!t) return
-    row('From', t.site); row('File', t.made || /^tune \d+\.mod$/.test(t.name) ? '' : t.name); row('By', t.by); row('Party', t.party); row('Tune number', t.num ? String(t.num) : ''); row('Size', `${Math.max(1, Math.round(t.size / 1024))} KB`)
+    row('From', t.from || t.site); row('File', t.made || /^tune \d+\.mod$/.test(t.name) ? '' : t.name); row('By', t.by); row('Party', t.party); row('Tune number', t.num ? String(t.num) : ''); row('Size', `${Math.max(1, Math.round(t.size / 1024))} KB`)
     $('rpage').hidden = !t.page; if (t.page) $('rpage').href = t.page; $('rpage').textContent = t.site === 'Modland' ? 'Their folder' : t.site === 'Internet Archive' ? 'Its collection' : 'Its page'; $('rget').href = t.src
   }
   draw()

@@ -2,6 +2,7 @@ import { guess, sniff, toWav, wavInfo } from './formats.js'
 import { jsiTune } from './tune.js'
 import { filesScreen } from './files.js'
 import { webScreen, grab, CAN_FETCH } from './web.js'
+import { modsIn, oneTune, PACK } from './decode.js'
 import { radioScreen } from './radio.js'
 import { listWindow, shelf, fromFile, sure } from './lists.js'
 
@@ -227,7 +228,7 @@ async function play(t, air = false) {
   try {
     if (!t.file) { // a playlist can hold a tune by name only
       if (!canGet(t)) throw Object.assign(Error('no file'), { name: 'Missing' })
-      $('sub').textContent = 'Fetching...'; const f = (await unzip([[await grab(t.src, t.name), t.name]]))[0][0]; if (me !== token) return; t.file = f
+      $('sub').textContent = 'Fetching...'; const f = await oneTune(await grab(t.src, t.name), t.name); if (me !== token) return; if (!f) throw Error('That tune is not in its archive any more.'); t.file = f
     }
     const buf = await t.file.arrayBuffer(); if (me !== token) return
     const u = new Uint8Array(buf), kind = sniff(u) || t.kind
@@ -369,10 +370,23 @@ const unzip = l => Promise.all(l.map(async ([f, path]) => {
     if (!/\.(gz|adz)$/i.test(f.name) || f.size > 5e7) return [f, path]
     try { const strip = s => s.replace(/\.gz$/i, '').replace(/\.adz$/i, '.adf'); return [new File([await new Response(f.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()], strip(f.name)), strip(path)] } catch { return [f, path] }
 }))
+// Add the mods from inside LHA and zip archives. The archives themselves stay on the Files screen
+let inside = new Set()
+async function openPacks(packs) {
+  inside = new Set(); const found = []; let i = 0, room = 5e8, asked = performance.now()
+  for (const [f, path] of packs) {
+    if (++i > 1 && performance.now() - asked > 400) { say(`Looking inside ${i} of ${packs.length} archives...`); await new Promise(r => setTimeout(r)); asked = performance.now() }
+    try { for (const [m, p] of await modsIn(f)) if ((room -= m.size) > 0) found.push([m, path + '/' + p]) } catch {} // a damaged one, or not downloaded from OneDrive yet
+  }
+  if (!found.length) { if (packs.length > 1) say(`No mods inside those ${packs.length} archives.`); return false }
+  inside = new Set(found.map(([f]) => hash(f.name + '|' + f.size))); const had = new Set(all); await add(found); const n = all.filter(t => !had.has(t)).length
+  say(n > 0 ? `Added ${n} tune${n > 1 ? 's' : ''} from ${packs.length > 1 ? 'inside your archives' : packs[0][0].name}.${room <= 0 ? ' There were too many to add them all.' : ''}` : 'Those tunes are already in the list.'); return true
+}
 async function take(l) {
   if (l.length === 1 && /\.(m3u8?|zip)$/i.test(l[0][0].name) && await openList(l[0][0])) return // a playlist, not a folder of files
   l = await unzip(l)
-  const fresh = screen.add(l), other = await add(l)
+  const packs = l.filter(([f]) => PACK.test(f.name)), fresh = screen.add(l), other = await add(l)
+  if (packs.length && await openPacks(packs)) { if (fresh.length === 1 && !$('fscr').hidden) screen.look(fresh[0]); return }
   if (l.length && other === l.length) { route('files'); if (fresh.length === 1) screen.look(fresh[0]) } else if (other) say($('msg').textContent.replace(/Skipped .*/, `${other} other file${other > 1 ? 's are' : ' is'} on the Files screen.`))
 }
 function route(to) {
@@ -384,7 +398,7 @@ $('toRadio').onclick = () => route('radio'); $('toPlay').onclick = () => route('
 addEventListener('hashchange', () => route(location.hash.slice(1))); if (location.hash.length > 1) route(location.hash.slice(1))
 async function playNew(l) { // add files, then play the first tune among them
   const had = new Set(all); await take(l)
-  const t = all.find(x => !had.has(x)) || all.find(x => l.some(([f]) => f.name.replace(/\.gz$/i, '') === x.name))
+  const t = all.find(x => !had.has(x)) || all.find(x => inside.has(x.id)) || all.find(x => l.some(([f]) => f.name.replace(/\.gz$/i, '') === x.name))
   if (t) { route('player'); play(t) }
   return !!t
 }
@@ -408,7 +422,8 @@ addEventListener('drop', async e => {
     if (n.isFile) { const f = await new Promise(r => n.file(r, () => r(null))); if (f) out.push([f, base + f.name]) }
     else { const rd = n.createReader(); for (;;) { const l = await new Promise(r => rd.readEntries(r, () => r([]))); if (!l.length) break; for (const x of l) await walk(x, base + n.name + '/') } }
   }
-  say('Reading...'); for (const n of ents) await walk(n, ''); await take(out.length ? out : plain)
+  say('Reading...'); for (const n of ents) await walk(n, '')
+  const l = out.length ? out : plain; l.length === 1 && PACK.test(l[0][0].name) && $('fscr').hidden ? await playNew(l) : await take(l) // one archive on its own: play it
 })
 addEventListener('keydown', e => {
   if ($('dlg').open || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT)$/.test(e.target.tagName) && e.target.type !== 'range') return

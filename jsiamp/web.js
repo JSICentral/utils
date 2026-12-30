@@ -1,8 +1,9 @@
 // The Web screen. The archives open in a new tab. A pasted link can also play here, if this page and the archive both allow it:
 // a page on claude.ai may never fetch from other sites, and elsewhere it is up to each archive.
-import { isText } from './decode.js'
-import { modArchive, amp, modland, anthology, MODS } from './sources.js'
+import { isText, oneTune } from './decode.js'
+import { modArchive, amp, modland, anthology, aminet, MODS } from './sources.js'
 const $ = id => document.getElementById(id), q = encodeURIComponent
+export const CAN_FETCH = !window.claude
 const SITES = [
   { name: 'The Mod Archive', luck: modArchive, about: 'Mods of every kind, with ratings. Press the green arrow by a tune to download it.', links: [
     ['Search', s => s ? `https://modarchive.org/index.php?request=search&query=${q(s)}&submit=Find&search_type=filename_or_songtitle` : 'https://modarchive.org/index.php?request=view_searchbox'],
@@ -16,9 +17,9 @@ const SITES = [
     ['Search', s => 'https://archive.org/search?query=' + q(s ? s + ' (mod OR tracker OR amiga)' : 'amiga mods')], ['Mods Anthology', () => 'https://archive.org/details/cdrom-amiga-mods-anthology-1']] },
   { name: 'scene.org', about: 'The big demo scene archive: party entries, music disks and groups. Many are zips, which the Files screen opens.', links: [
     ['Search', s => s ? 'https://files.scene.org/search/?q=' + q(s) : 'https://files.scene.org/browse/music/'], ['Music', () => 'https://files.scene.org/browse/music/']] },
-  { name: 'Aminet', about: 'The Amiga software archive, with thousands of mods sorted by style. They come as LHA files, so unpack them first.', links: [
+  { name: 'Aminet', luck: aminet, about: CAN_FETCH ? 'The Amiga software archive, with thousands of mods sorted by style. Download one and drop it here, with no unpacking. Surprise me picks from a 1995 Aminet CD.' : 'The Amiga software archive, with thousands of mods sorted by style. Download one and drop it here, with no unpacking.', links: [
     ['Search', s => s ? 'https://aminet.net/search?query=' + q(s) : 'https://aminet.net/search'], ['Mods by style', () => 'https://aminet.net/tree?path=mods']] },
-  { name: 'ExoticA', about: 'Home of UnExoticA, music from Amiga games and demos. LHA files here too.', links: [
+  { name: 'ExoticA', about: 'Home of UnExoticA, music from Amiga games and demos. They come as LHA files, which JSIAmp opens.', links: [
     ['Game music', () => 'https://www.exotica.org.uk/wiki/UnExoticA'], ['Modland guide', () => 'https://www.exotica.org.uk/wiki/Modland']] },
   { name: 'modules.pl', about: 'A Polish community site for modules, partly in English.', links: [['Visit', () => 'https://www.modules.pl/']] }
 ]
@@ -30,7 +31,6 @@ export function direct(s) { // a tune's page or player link -> its download link
   return null
 }
 const link = (text, href, main) => { const a = document.createElement('a'); a.className = main ? 'go main' : 'go'; a.textContent = text; a.href = href; a.target = '_blank'; a.rel = 'noopener'; return a }
-export const CAN_FETCH = !window.claude
 export async function grab(url, name) {
   let r; try { r = await fetch(url) } catch { throw Error('That site does not let other pages fetch its tunes. Download it, then press Play a download.') }
   if (!r.ok) throw Error(`The site answered with error ${r.status}.`)
@@ -61,8 +61,8 @@ export function webScreen({ playFile, ready, canPlay }) {
         ready(); b.disabled = true; $('webmsg').textContent = 'Finding something...'; let end = 'No luck that time. Try again.'
         for (let k = 0; k < 12; k++) { // some numbers have no tune, and a few tunes are in formats the engine can't play
           try { const at = await s.luck(); if (!at) continue
-            const f = await grab(at.src, at.name), raw = /\.gz$/i.test(f.name) ? new File([await new Response(f.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()], f.name.slice(0, -3)) : f
-            if (await canPlay(raw) && await playFile(raw)) { end = ''; break } } catch (e) { if (/does not let|site|fetch/i.test(e.message) && !/message, not a tune|error 404/.test(e.message)) { end = 'Could not reach that site.'; break } }
+            const raw = await oneTune(await grab(at.src, at.name))
+            if (raw && await canPlay(raw) && await playFile(raw)) { end = ''; break } } catch (e) { if (/does not let|site|fetch/i.test(e.message) && !/message, not a tune|error 404/.test(e.message)) { end = 'Could not reach that site.'; break } }
         }
         $('webmsg').textContent = end; b.disabled = false
       }
