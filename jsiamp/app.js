@@ -360,7 +360,7 @@ async function playNew(l) { // add files, then play the first tune among them
   if (t) { route('player'); play(t) }
   return !!t
 }
-webScreen({ ready: wake, playFile: f => playNew([[f, f.name]]) })
+const dropLink = webScreen({ ready: wake, playFile: f => playNew([[f, f.name]]) })
 $('bring').onclick = () => { wake(); $('fWeb').click() }
 $('fWeb').onchange = async e => {
   const l = [...e.target.files].map(f => [f, f.name]); e.target.value = ''; if (l.length) playNew(l)
@@ -378,6 +378,8 @@ addEventListener('dragover', e => { e.preventDefault(); desk.classList.add('over
 addEventListener('dragleave', e => { if (!e.relatedTarget) desk.classList.remove('over') })
 addEventListener('drop', async e => {
   e.preventDefault(); desk.classList.remove('over')
+  const url = !e.dataTransfer.files.length && (e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain')).split(/\s/)[0]
+  if (url) { if (/^https:/i.test(url)) { route('web'); if (!await dropLink(url)) say('Links can only be dropped on the GitHub copy of JSIAmp.') } return }
   const ents = [...e.dataTransfer.items].map(i => i.webkitGetAsEntry?.()).filter(Boolean), plain = [...e.dataTransfer.files].map(f => [f, f.name]), out = []
   const walk = async (n, base) => {
     if (n.isFile) { const f = await new Promise(r => n.file(r, () => r(null))); if (f) out.push([f, base + f.name]) }

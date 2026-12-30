@@ -207,7 +207,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:16px;border-radius:0;backg
 #sites h3{margin:0;font:inherit;font-size:20px;color:#ffb35c}#sites div{display:flex;flex-wrap:wrap;gap:6px}
 .go{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;background:var(--face);color:#000;text-decoration:none;border:2px solid;border-color:var(--lit) var(--ink) var(--ink) var(--lit)}
 .go.main,#bring{background:var(--title)}#bring{min-height:48px;padding:0 16px;justify-self:start}
-#web .pair{display:grid;gap:10px}#wlout{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#wlout .now{background:var(--title);min-height:44px}#wlout .note{flex-basis:100%}#wlout .note:empty{display:none}
+#web .in p:empty{display:none}#sites button{min-height:44px;color:#000}#web .pair{display:grid;gap:10px}#wlout{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#wlout .now{background:var(--title);min-height:44px}#wlout .note{flex-basis:100%}#wlout .note:empty{display:none}
 @media(min-width:760px){#sites{grid-template-columns:repeat(3,minmax(0,1fr))}#web .pair{grid-template-columns:1fr 1fr}}
 </style>
 <main id="web" hidden>
@@ -215,17 +215,17 @@ input[type=range]::-moz-range-thumb{width:22px;height:16px;border-radius:0;backg
  <header><h2>Find tunes on the web</h2></header>
  <div class="in">
   <label>Name of a tune, or part of it<input id="wq" type="search" placeholder="trance" autocomplete="off"></label>
-  <div id="sites"></div>
+  <div id="sites"></div><p id="webmsg" role="status"></p>
  </div>
 </section>
 <div class="pair">
 <section class="win" aria-label="Play what you downloaded">
  <header><h2>Play what you downloaded</h2></header>
- <div class="in"><p>The sites open in a new tab. Download a tune there, then pick it here, or drag it onto this page.</p><button id="bring">Play a download</button></div>
+ <div class="in"><p id="bringhint">The sites open in a new tab. Download a tune there, then pick it here, or drag it onto this page.</p><button id="bring">Play a download</button></div>
 </section>
 <section class="win" aria-label="Got a link to a tune">
  <header><h2>Got a link to a tune?</h2></header>
- <div class="in"><label>Paste a Mod Archive or AMP link<input id="wl" type="url" placeholder="https://" autocomplete="off"></label><p id="wlout" role="status"></p></div>
+ <div class="in"><p id="wlhint"></p><label><span id="wllab">Paste a Mod Archive or AMP link</span><input id="wl" type="url" placeholder="https://" autocomplete="off"></label><p id="wlout" role="status"></p></div>
 </section>
 </div>
 </main>
