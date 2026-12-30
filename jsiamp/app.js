@@ -177,9 +177,10 @@ $('rows').onclick = e => {
 function putList(name, tunes, end) { // show a saved playlist, or add it to the end of this one
   const got = tunes.map(t => ({ ...t, id: t.id || hash(t.name + '|' + (t.size || t.src || 0)), path: t.path || t.name, size: t.size || 0, secs: t.secs || 0 }))
   if (end) { const have = new Set(all.map(t => t.id)), more = got.filter(t => !have.has(t.id)); if (all[0]?.demo && more.length) all.shift(); all.push(...more); if (more.length) dirty = true; draw(); say(`Added ${more.length} from ${name}.`) }
-  else { stop(); onAir = false; radio.halt(); past.length = 0; all = got; listName = name; dirty = false; cur = null; $('q').value = $('kind').value = ''; draw(); if (all[0]) cue(all[0]); else show(null); say(`Loaded ${name}.`) }
+  else { stop(); onAir = false; radio.halt(); past.length = 0; all = got; listName = name; dirty = false; cur = null; $('q').value = $('kind').value = ''; draw(); show(null); say(`Loaded ${name}.`) }
   const gone = got.filter(t => !canGet(t)).length; if (gone) say(`Loaded ${name}. ${gone} tune${gone > 1 ? 's are' : ' is'} here by name only: open the folder ${gone > 1 ? 'they live' : 'it lives'} in.`)
   route('player')
+  if (!end) { const first = all.find(canGet); if (first) play(first); else if (all[0]) cue(all[0]) } // start playing straight away
 }
 async function openList(file) { const l = await fromFile(file).catch(() => null); if (!l) return false; putList(l.name, l.tunes); dirty = true; count(); return true }
 const lists = listWindow({
@@ -333,7 +334,7 @@ $('go').onclick = hitPlay; $('pause').onclick = pause
 $('stop').onclick = () => { radio.halt(); stop(); if (cur) $('sub').textContent = 'Stopped' }
 $('next').onclick = () => { wake(); step(1) }; $('prev').onclick = () => { wake(); step(-1) }
 $('keep').onclick = () => lists.addTo(cur, onAir)
-$('save').onclick = () => lists.save(); $('load').onclick = () => lists.load()
+$('save').onclick = () => lists.save(); $('load').onclick = () => { wake(); lists.load() } // wake the sound now: the list starts playing as soon as it opens
 $('edit').onclick = () => { editing = !editing; $('edit').setAttribute('aria-pressed', editing); $('edit').textContent = editing ? 'Done' : 'Edit'; draw() }
 $('fList').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f && !await openList(f)) say('That file is not a playlist.') }
 let drag = false

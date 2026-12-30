@@ -255,7 +255,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:16px;border-radius:0;backg
 .go{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;background:var(--face);color:#000;text-decoration:none;border:2px solid;border-color:var(--lit) var(--ink) var(--ink) var(--lit)}
 .go.main,#bring{background:var(--title)}#bring{min-height:48px;padding:0 16px;justify-self:start}
 #web .in p:empty{display:none}#sites button{min-height:44px;color:#000}#web .pair{display:grid;gap:10px}#wlout{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#wlout .now{background:var(--title);min-height:44px}#wlout .note{flex-basis:100%}#wlout .note:empty{display:none}
-@media(min-width:760px){#sites{grid-template-columns:repeat(3,minmax(0,1fr))}#web .pair{grid-template-columns:1fr 1fr}}
+@media(min-width:760px){#sites{grid-template-columns:repeat(2,minmax(0,1fr))}#web .pair{grid-template-columns:1fr 1fr}}@media(min-width:1000px){#sites{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
 <main id="web" hidden>
 <section class="win" aria-label="Find tunes on the web">
@@ -284,7 +284,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:16px;border-radius:0;backg
 #hero b{font-weight:400;font-size:clamp(72px,18vw,132px);line-height:.95;background:linear-gradient(#ff2a00,#ff8a00 28%,#ffe08a 48%,#fff 52%,#8fd0ff 58%,#2a5fd0);-webkit-background-clip:text;background-clip:text;color:transparent}
 #hero p{color:#e4edff}#hero p+p{color:#ffb35c}
 #about dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:0;line-height:1.35}#about dt{color:#003a7a}#about dd{margin:0}
-#about .links{display:flex;flex-wrap:wrap;gap:6px}#about p a{color:#003a7a}
+#about .links{display:flex;flex-wrap:wrap;gap:6px}#about p a,#about dl a{color:#003a7a}
 @media(min-width:760px){#about .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}}#about .pair{display:grid;gap:10px}
 </style>
 <main id="about" hidden>
@@ -309,6 +309,12 @@ input[type=range]::-moz-range-thumb{width:22px;height:16px;border-radius:0;backg
  <header><h2>Keys</h2></header>
  <div class="in"><dl><dt>X</dt><dd>Play</dd><dt>C or Space</dt><dd>Pause</dd><dt>V</dt><dd>Stop</dd><dt>Z and B</dt><dd>Previous and next tune</dd><dt>Left and right</dt><dd>Skip 5 seconds</dd><dt>K</dt><dd>Add to a playlist</dd><dt>S</dt><dd>Shuffle</dd></dl></div>
 </section>
+<section class="win" aria-label="The mod archives">
+ <header><h2>The mod archives</h2></header>
+ <div class="in"><p>Every tune on JSI Radio and the Web screen comes from people who have spent years saving this music. Please visit them, and support them if you can.</p>
+ <dl id="arch"><dt><a href="https://modarchive.org/" target="_blank" rel="noopener">The Mod Archive</a></dt><dd>Mods of every kind since 1996</dd><dt><a href="https://amp.dascene.net/" target="_blank" rel="noopener">Amiga Music Preservation</a></dt><dd>Amiga music and who made it</dd><dt><a href="https://modland.com/" target="_blank" rel="noopener">Modland</a></dt><dd>Huge collection run by Coma (Daniel Johansson)</dd><dt><a href="https://archive.org/details/cdrom-amiga-mods-anthology-1" target="_blank" rel="noopener">Internet Archive</a></dt><dd>Hosts the Mods Anthology CDs, put together by Gryzor, and the <a href="https://archive.org/details/trackerhcfiles" target="_blank" rel="noopener">hardcore collection</a></dd></dl>
+ <p>Also linked: <a href="https://files.scene.org/" target="_blank" rel="noopener">scene.org</a>, <a href="https://aminet.net/" target="_blank" rel="noopener">Aminet</a>, <a href="https://www.exotica.org.uk/" target="_blank" rel="noopener">ExoticA</a> and <a href="https://www.modules.pl/" target="_blank" rel="noopener">modules.pl</a>. None of them are connected with JSI. The tunes belong to the people who wrote them.</p></div>
+</section>
 <section class="win" aria-label="Thanks">
  <header><h2>Thanks</h2></header>
  <div class="in"><p>Inspired by <a href="https://www.amigaamp.de/" target="_blank" rel="noopener">AmigaAMP</a> by Thomas Wenzel.</p><p>Built with <a href="https://lib.openmpt.org/" target="_blank" rel="noopener">libopenmpt</a>, <a href="https://github.com/DrSnuggles/chiptune" target="_blank" rel="noopener">chiptune3</a>, the <a href="https://lame.sourceforge.io/" target="_blank" rel="noopener">LAME</a> MP3 encoder, <a href="https://github.com/arseneyr/wasm-media-encoders" target="_blank" rel="noopener">wasm-media-encoders</a> and the <a href="https://github.com/jenskutilek/homecomputer-fonts" target="_blank" rel="noopener">Workbench</a> font. Our own code is under the MIT licence. <a href="https://github.com/JSICentral/utils/blob/main/jsiamp/lib/LICENSES.txt" target="_blank" rel="noopener">All the licences</a></p></div>
@@ -330,10 +336,10 @@ input[type=range]::-moz-range-thumb{width:22px;height:16px;border-radius:0;backg
 <script>
 // Change the version here with every release. On GitHub Pages it is added to each file's address, so a browser never
 // mixes a new page with old code it saved earlier.
-const JSIAMP = '1.3.1', FRESH = location.hostname.endsWith('github.io') || location.hash === '#fresh' ? '?v=' + JSIAMP : ''
+const JSIAMP = '1.4', FRESH = location.hostname.endsWith('github.io') || location.hash === '#fresh' ? '?v=' + JSIAMP : ''
 if (FRESH) {
   const map = document.createElement('script'); map.type = 'importmap'
-  map.textContent = JSON.stringify({ imports: Object.fromEntries(['decode', 'engine', 'files', 'formats', 'lists', 'radio', 'samples', 'trackers', 'tune', 'web'].map(f => ['./' + f + '.js', './' + f + '.js' + FRESH])) })
+  map.textContent = JSON.stringify({ imports: Object.fromEntries(['decode', 'engine', 'files', 'formats', 'lists', 'radio', 'samples', 'sources', 'trackers', 'tune', 'web'].map(f => ['./' + f + '.js', './' + f + '.js' + FRESH])) })
   document.head.append(map)
 }
 { const s = document.createElement('script'); s.type = 'module'; s.src = 'app.js' + FRESH; document.body.append(s) }

@@ -1,74 +1,33 @@
 // JSI Radio: an endless list. Tunes are fetched one at a time, straight from the archives, up to ten ahead.
 import { grab, CAN_FETCH } from './web.js'
+import { modArchive, amp, modland, anthology, hardcore, heard, PT, XM, S3M, IT, MED, MED0, MODS } from './sources.js'
 const $ = id => document.getElementById(id), pick = a => a[Math.random() * a.length | 0], AHEAD = 10, GAP = 900
 const wait = ms => new Promise(r => setTimeout(r, ms))
 
-/* ---------- where tunes come from ---------- */
-const byNumber = (site, base, top, page) => async () => { const n = 1 + Math.random() * top | 0; return { key: site + n, src: base + n, name: `tune ${n}.mod`, site, num: n, page: page ? page + n : '' } }
-const modArchive = byNumber('The Mod Archive', 'https://api.modarchive.org/downloads.php?moduleid=', 211000, 'https://modarchive.org/index.php?request=view_by_moduleid&query=')
-const amp = byNumber('Amiga Music Preservation', 'https://amp.dascene.net/module/', 182000)
-
-// Modland is plain folders, format then musician, and lets other pages read them
-const ROOT = 'https://modland.com/pub/modules/', seenDirs = new Map()
-const PT = 'Protracker', XM = 'Fasttracker 2', S3M = 'Screamtracker 3', IT = 'Impulsetracker', MED = 'OctaMED MMD1', MED0 = 'OctaMED MMD0'
-function dir(url) {
-  if (!seenDirs.has(url)) seenDirs.set(url, (async () => {
-    const r = await fetch(url); if (r.status === 404) return []; if (!r.ok) throw Error('site')
-    const doc = new DOMParser().parseFromString(await r.text(), 'text/html'), out = []
-    for (const tr of doc.querySelectorAll('tr')) {
-      const a = tr.querySelector('td a'), h = a?.getAttribute('href'); if (!h || /^(\.\.|[?/]|https?:)/.test(h)) continue
-      const c = tr.querySelectorAll('td'), href = h.replace(/\?.*/, '')
-      try { out.push({ url: url + href, name: decodeURIComponent(href).replace(/\/$/, ''), folder: href.endsWith('/'), size: +c[1]?.textContent || 0, date: Date.parse((c[2]?.textContent || '').trim().replace(/-(\w{3})-/, ' $1 ')) || 0 }) } catch {}
-    }
-    return out
-  })().catch(e => { seenDirs.delete(url); throw e }))
-  if (seenDirs.size > 60) seenDirs.delete([...seenDirs.keys()].find(k => k.split('/').length > 7) || '')
-  return seenDirs.get(url)
-}
-const folder = (...p) => ROOT + p.map(encodeURIComponent).join('/') + '/'
-const TUNE = /\.(mod|xm|s3m|it|mmd\d|med)$|^mod\./i
-async function modland({ kinds, who, max = 3e6, min = 2500, fresh }) {
-  for (let k = 0; k < 6; k++) {
-    const kind = pick(kinds); let by = who && pick(who[kind] || []), url = by && folder(kind, by)
-    if (who && !by) continue
-    if (!url) {
-      let l = (await dir(folder(kind))).filter(f => f.folder && f.name[0] !== '_')
-      if (fresh) l = l.sort((a, b) => b.date - a.date).slice(0, 50)
-      if (!l.length) continue
-      const f = pick(l); url = f.url; by = f.name
-    }
-    if (k) await wait(250)
-    let l = await dir(url)
-    if (!l.some(f => !f.folder)) { const sub = l.filter(f => f.folder); if (!sub.length) continue; url = pick(sub).url; l = await dir(url) } // tunes made with someone else
-    l = l.filter(f => !f.folder && TUNE.test(f.name) && f.size >= min && f.size <= max && !heard.has(f.url))
-    if (fresh) { l.sort((a, b) => b.date - a.date); const top = l[0]?.date; l = l.filter(f => top - f.date < 30 * 864e5).slice(0, 8) }
-    if (!l.length) continue
-    const f = pick(l); return { key: f.url, src: f.url, name: f.name, site: 'Modland', by, page: url }
-  }
-  return null
-}
 const LEGENDS = { [PT]: ['4-Mat', 'Jogeir Liljedahl', 'Lizardking', 'Moby', 'Dr. Awesome', 'Bruno', 'Jester', 'Heatbeat', 'Romeo Knight', 'Audiomonster', 'Nuke', 'Uncle Tom', 'Mahoney', 'Tip', 'Mantronix', 'Travolta', 'Virgill', 'Firefox', 'Captain', 'Emax'] }
 const PC = { [S3M]: ['Purple Motion', 'Skaven', 'Necros', 'Karsten Koch', 'Leviathan'], [XM]: ['Elwood', 'Purple Motion', 'Lizardking', 'Jugi', 'Radix', 'Dizzy', 'Keith303', 'Wave', 'Awesome', 'Vic'], [IT]: ['Skaven', 'Necros', 'Purple Motion', 'Jeroen Tel', 'Dune', 'Saga Musix'] }
 const GAMES = { [PT]: ['Allister Brimble', 'Barry Leitch', 'Chris Huelsbeck', 'Mark Knight', 'Tim Wright', 'Andrew Barnabas', 'Richard Joseph', 'Olof Gustafsson', 'Matthew Simmonds', 'David Whittaker'] }
-const MODS = [PT, PT, PT, XM, XM, S3M, IT]
 const STATIONS = [
-  ['Anything goes', 'All three archives, any format', () => pick([modArchive, modArchive, amp, () => modland({ kinds: MODS })])()],
+  ['Anything goes', 'A mix from all the archives', () => pick([modArchive, modArchive, amp, amp, () => modland({ kinds: MODS }), () => modland({ kinds: MODS }), () => anthology()])()],
   ['The Mod Archive', 'Random picks', modArchive],
   ['Amiga only', 'Random picks from AMP', amp],
   ['Amiga legends', 'Lizardking, 4-Mat, Moby and friends', () => modland({ kinds: [PT], who: LEGENDS, min: 20000 })],
   ['Chiptunes', 'Tiny tunes, 32 KB or less', () => modland({ kinds: [PT, PT, XM], max: 32768 })],
   ['PC demo scene', 'Purple Motion, Skaven, Elwood and more', () => modland({ kinds: [S3M, XM, IT], who: PC, min: 30000 })],
   ['Game musicians', 'Brimble, Leitch, Huelsbeck and more', () => modland({ kinds: [PT], who: GAMES, min: 15000 })],
+  ['Mods Anthology', 'The classic 1996 Amiga CDs', () => anthology()],
+  ['Techno and dance', 'From the Mods Anthology CDs', () => anthology('D-Techno')],
+  ['Party compos', 'Demo party competition entries', () => anthology('Compos')],
+  ['Hardcore', 'Gabber: loud, fast and rude', hardcore],
   ['MED corner', 'Made with OctaMED', () => modland({ kinds: [MED, MED, MED0] })],
   ['New in', 'The latest additions to Modland', () => modland({ kinds: MODS, fresh: true })]
 ]
-const heard = new Set()
 
 const gunzip = async f => /\.gz$/i.test(f.name) ? new File([await new Response(f.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()], f.name.slice(0, -3)) : f
 // Fetch one tune and check that it plays. null: that one was no good
 export async function fetchTune(at, probe, idOf) {
   const f = await gunzip(await grab(at.src, at.name)), p = await probe(f); if (!p) return null
-  return { id: idOf(f), file: f, name: f.name, path: at.by ? `${at.by}/${f.name}` : f.name, kind: 'mod', size: f.size, secs: p.dur, title: p.title, type: p.type, src: at.src, by: at.by || p.artist || '', site: at.site, page: at.page, num: at.num, made: !!f.made }
+  return { id: idOf(f), file: f, name: f.name, path: at.by ? `${at.by}/${f.name}` : f.name, kind: 'mod', size: f.size, secs: p.dur, title: p.title, type: p.type, src: at.src, by: at.by || p.artist || '', site: at.site, page: at.page, num: at.num, party: at.party, made: !!f.made }
 }
 
 /* ---------- the screen ---------- */
@@ -113,8 +72,8 @@ export function radioScreen({ play, stop, probe, idOf, ready, current }) {
     const t = waiting ? null : current(), dl = $('rfacts'), row = (k, v) => { if (!v) return; const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; dl.append(a, b) }
     dl.replaceChildren(); $('rlinks').hidden = !t
     if (!t) return
-    row('From', t.site); row('File', t.made || /^tune \d+\.mod$/.test(t.name) ? '' : t.name); row('By', t.by); row('Tune number', t.num ? String(t.num) : ''); row('Size', `${Math.max(1, Math.round(t.size / 1024))} KB`)
-    $('rpage').hidden = !t.page; if (t.page) $('rpage').href = t.page; $('rpage').textContent = t.site === 'Modland' ? 'Their folder' : 'Its page'; $('rget').href = t.src
+    row('From', t.site); row('File', t.made || /^tune \d+\.mod$/.test(t.name) ? '' : t.name); row('By', t.by); row('Party', t.party); row('Tune number', t.num ? String(t.num) : ''); row('Size', `${Math.max(1, Math.round(t.size / 1024))} KB`)
+    $('rpage').hidden = !t.page; if (t.page) $('rpage').href = t.page; $('rpage').textContent = t.site === 'Modland' ? 'Their folder' : t.site === 'Internet Archive' ? 'Its collection' : 'Its page'; $('rget').href = t.src
   }
   draw()
   return { next, draw, tune, waiting: () => waiting, halt() { on = false; waiting = false; draw() }, resume() { if (station == null) { tune(0); return true } on = true; if (!now) { waiting = true; fill(); return true } fill(); return false } }

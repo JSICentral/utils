@@ -12,7 +12,7 @@ A music player for your old Amiga tunes, inspired by [AmigaAMP](https://www.amig
 - **Files:** shows what's inside zips, disk images, Workbench `.info` icons, WHDLoad slaves and text files. It can list LHA archives, but most need unpacking first.
 - **Extract samples:** saves the samples from MOD, S3M, XM and IT tunes as WAVs, in a zip.
 - **Export to MP3:** turns a mod into an MP3.
-- **Web:** links to The Mod Archive, Amiga Music Preservation and Modland. Drag a tune's download link from one of those sites onto JSIAmp, or paste it, and it plays. Surprise me picks a random one.
+- **Web:** links to eight mod archives. Drag a tune's download link from one of those sites onto JSIAmp, or paste it, and it plays. Surprise me picks a random one.
 - **About:** version, crew, keys and formats.
 
 Volume and other settings are remembered in your own browser.
@@ -28,11 +28,24 @@ Keys: Z previous, X play, C pause, V stop, B next, K add to a playlist, S shuffl
 - `mp3worker.js`: makes MP3s.
 - `web.js`: the Web screen.
 - `radio.js`: JSI Radio and its stations.
+- `sources.js`: where Radio and Surprise me find tunes.
 - `lists.js`: saved playlists.
 - `formats.js`: works out what a file is, and converts IFF samples.
 - `tune.js`: builds the little test mod that's in the playlist when you start.
 
 There's nothing to build. To run your own copy, put the folder on any web server.
+
+## The mod archives
+
+JSI Radio and the Web screen only exist because of the people who have saved this music for years. Please visit them, and support them if you can.
+
+- [The Mod Archive](https://modarchive.org/)
+- [Amiga Music Preservation](https://amp.dascene.net/) (AMP)
+- [Modland](https://modland.com/), run by Coma (Daniel Johansson)
+- The [Internet Archive](https://archive.org/), for the [Mods Anthology](https://archive.org/details/cdrom-amiga-mods-anthology-1) CDs, put together by Gryzor, and the [hardcore tracker collection](https://archive.org/details/trackerhcfiles)
+- Also linked: [scene.org](https://files.scene.org/), [Aminet](https://aminet.net/), [ExoticA](https://www.exotica.org.uk/) and [modules.pl](https://www.modules.pl/)
+
+None of them are connected with JSI. The tunes belong to the people who wrote them. Radio fetches one tune at a time, with a pause between, to go easy on their servers.
 
 ## Third-party bits
 
@@ -41,8 +54,6 @@ The full licences are in [lib/LICENSES.txt](lib/LICENSES.txt).
 - [chiptune3](https://github.com/DrSnuggles/chiptune) (MIT), with [libopenmpt](https://lib.openmpt.org/) (BSD): plays the modules.
 - [wasm-media-encoders](https://github.com/arseneyr/wasm-media-encoders) (MIT), with the [LAME](https://lame.sourceforge.io/) MP3 encoder ([LGPL 2](lib/LGPL-2.txt)).
 - [Workbench](https://github.com/jenskutilek/homecomputer-fonts) font (SIL Open Font Licence).
-
-The tunes you find on the web belong to the people who wrote them.
 
 ## Credits
 

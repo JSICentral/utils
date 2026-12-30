@@ -1,16 +1,26 @@
 // The Web screen. The archives open in a new tab. A pasted link can also play here, if this page and the archive both allow it:
 // a page on claude.ai may never fetch from other sites, and elsewhere it is up to each archive.
 import { isText } from './decode.js'
+import { modArchive, amp, modland, anthology, MODS } from './sources.js'
 const $ = id => document.getElementById(id), q = encodeURIComponent
 const SITES = [
-  { name: 'The Mod Archive', luck: ['https://api.modarchive.org/downloads.php?moduleid=', 211000], about: 'Mods of every kind, with ratings. Press the green arrow by a tune to download it.', links: [
+  { name: 'The Mod Archive', luck: modArchive, about: 'Mods of every kind, with ratings. Press the green arrow by a tune to download it.', links: [
     ['Search', s => s ? `https://modarchive.org/index.php?request=search&query=${q(s)}&submit=Find&search_type=filename_or_songtitle` : 'https://modarchive.org/index.php?request=view_searchbox'],
     ['Random tune', () => 'https://modarchive.org/index.php?request=view_random'], ['New', () => 'https://modarchive.org/index.php?request=view_actions_uploads']] },
-  { name: 'Amiga Music Preservation', luck: ['https://amp.dascene.net/module/', 182000], about: 'Tunes listed with who made them. Searches need 3 letters or more.', links: [
+  { name: 'Amiga Music Preservation', luck: amp, about: 'Tunes listed with who made them. Searches need 3 letters or more.', links: [
     ['Search', s => s.length > 2 ? `https://amp.dascene.net/modules?q=${q(s.includes('*') ? s : `*${s}*`)}` : 'https://amp.dascene.net/modules'],
     ['Random tunes', () => 'https://amp.dascene.net/modules'], ['New', () => 'https://amp.dascene.net/whatsnew']] },
-  { name: 'Modland', about: 'Plain folders, sorted by format and then by musician. No search here, but great for a rummage.', links: [
-    ['ProTracker', () => 'https://modland.com/pub/modules/Protracker/'], ['All formats', () => 'https://modland.com/pub/modules/']] }
+  { name: 'Modland', luck: () => modland({ kinds: MODS }), about: 'Plain folders, sorted by format and then by musician. No search here, but great for a rummage.', links: [
+    ['ProTracker', () => 'https://modland.com/pub/modules/Protracker/'], ['All formats', () => 'https://modland.com/pub/modules/']] },
+  { name: 'Internet Archive', luck: () => anthology(), about: 'Has the Mods Anthology, four CDs of Amiga tunes from 1996, and more. Surprise me picks from the CDs.', links: [
+    ['Search', s => 'https://archive.org/search?query=' + q(s ? s + ' (mod OR tracker OR amiga)' : 'amiga mods')], ['Mods Anthology', () => 'https://archive.org/details/cdrom-amiga-mods-anthology-1']] },
+  { name: 'scene.org', about: 'The big demo scene archive: party entries, music disks and groups. Many are zips, which the Files screen opens.', links: [
+    ['Search', s => s ? 'https://files.scene.org/search/?q=' + q(s) : 'https://files.scene.org/browse/music/'], ['Music', () => 'https://files.scene.org/browse/music/']] },
+  { name: 'Aminet', about: 'The Amiga software archive, with thousands of mods sorted by style. They come as LHA files, so unpack them first.', links: [
+    ['Search', s => s ? 'https://aminet.net/search?query=' + q(s) : 'https://aminet.net/search'], ['Mods by style', () => 'https://aminet.net/tree?path=mods']] },
+  { name: 'ExoticA', about: 'Home of UnExoticA, music from Amiga games and demos. LHA files here too.', links: [
+    ['Game music', () => 'https://www.exotica.org.uk/wiki/UnExoticA'], ['Modland guide', () => 'https://www.exotica.org.uk/wiki/Modland']] },
+  { name: 'modules.pl', about: 'A Polish community site for modules, partly in English.', links: [['Visit', () => 'https://www.modules.pl/']] }
 ]
 export function direct(s) { // a tune's page or player link -> its download link
   let u; try { u = new URL(/^https?:/i.test(s) ? s : 'https://' + s) } catch { return null }
@@ -38,7 +48,7 @@ export async function grab(url, name) {
   const said = r.headers.get('content-disposition')?.match(/filename="?([^";]+)/)?.[1]
   name = said || name; const f = new File([buf], gz && !/\.gz$/i.test(name) ? name + '.gz' : name); f.made = made && !said; return f // made: we made this name up from the title
 }
-const nameOf = s => { try { const u = new URL(s), id = u.href.match(/(\d+)\D*$/)?.[1]; return decodeURIComponent(u.hash.slice(1)) || (/\.php$|^\/module\//.test(u.pathname) ? `tune ${id}.mod` : decodeURIComponent(u.pathname.split('/').pop())) || 'tune.mod' } catch { return 'tune.mod' } }
+const nameOf = s => { try { const u = new URL(s), id = u.href.match(/(\d+)\D*$/)?.[1]; return decodeURIComponent(u.hash.slice(1)) || (/\.php$|^\/module\//.test(u.pathname) ? `tune ${id}.mod` : decodeURIComponent(u.pathname).split('/').pop()) || 'tune.mod' } catch { return 'tune.mod' } }
 export function webScreen({ playFile, ready, canPlay }) {
   const live = []
   for (const s of SITES) {
@@ -49,9 +59,9 @@ export function webScreen({ playFile, ready, canPlay }) {
       b.onclick = async () => {
         ready(); b.disabled = true; $('webmsg').textContent = 'Finding something...'; let end = 'No luck that time. Try again.'
         for (let k = 0; k < 12; k++) { // some numbers have no tune, and a few tunes are in formats the engine can't play
-          const id = 1 + Math.random() * s.luck[1] | 0
-          try { const f = await grab(s.luck[0] + id, `tune ${id}.mod`), raw = /\.gz$/i.test(f.name) ? new File([await new Response(f.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()], f.name.slice(0, -3)) : f
-            if (await canPlay(raw) && await playFile(raw)) { end = ''; break } } catch (e) { if (/does not let/.test(e.message)) { end = 'Could not reach that site.'; break } }
+          try { const at = await s.luck(); if (!at) continue
+            const f = await grab(at.src, at.name), raw = /\.gz$/i.test(f.name) ? new File([await new Response(f.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()], f.name.slice(0, -3)) : f
+            if (await canPlay(raw) && await playFile(raw)) { end = ''; break } } catch (e) { if (/does not let|site|fetch/i.test(e.message) && !/message, not a tune|error 404/.test(e.message)) { end = 'Could not reach that site.'; break } }
         }
         $('webmsg').textContent = end; b.disabled = false
       }
