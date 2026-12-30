@@ -19,8 +19,8 @@ export function direct(s) { // a tune's page or player link -> its download link
   return null
 }
 const link = (text, href, main) => { const a = document.createElement('a'); a.className = main ? 'go main' : 'go'; a.textContent = text; a.href = href; a.target = '_blank'; a.rel = 'noopener'; return a }
-const CAN_FETCH = !window.claude
-async function grab(url, name) {
+export const CAN_FETCH = !window.claude
+export async function grab(url, name) {
   let r; try { r = await fetch(url) } catch { throw Error('That site does not let other pages fetch its tunes. Download it, then press Play a download.') }
   if (!r.ok) throw Error(`The site answered with error ${r.status}.`)
   if (+r.headers.get('content-length') > 5e7) throw Error('That file is too big.')
@@ -28,13 +28,15 @@ async function grab(url, name) {
   if (/^\s*<(!doctype|html|\?xml)/i.test(new TextDecoder().decode(u.subarray(0, 200)))) throw Error('That link goes to a web page, not a tune.')
   // The Mod Archive answers a wrong number with a line of text, not an error
   if (isText(u)) throw Error('The site sent a message, not a tune: ' + new TextDecoder().decode(u.subarray(0, 100)).trim())
+  let made = false
   if (/^tune \d+\.mod$/.test(name)) { // the address only gave a number: use the title inside the tune
     const at = (o, n) => new TextDecoder('latin1').decode(u.subarray(o, o + n)), clean = s => s.replace(/\0.*/s, '').replace(/[^\p{L}\p{N} ._()'!-]+/gu, ' ').replace(/\s+/g, ' ').trim()
     const [t, ext] = gz ? ['', ''] : at(0, 15) === 'Extended Module' ? [at(17, 20), 'xm'] : at(0, 4) === 'IMPM' ? [at(4, 26), 'it'] : at(44, 4) === 'SCRM' ? [at(0, 28), 's3m'] : /^MMD\d/.test(at(0, 4)) ? ['', 'med'] : [at(0, 20), 'mod']
-    if (ext) name = (clean(t) || name.slice(0, -4)) + '.' + ext
+    if (ext) { name = (clean(t) || name.slice(0, -4)) + '.' + ext; made = true }
+    else if (gz && u[3] & 8 && !(u[3] & 4)) { const e = u.indexOf(0, 10), n = e > 10 && e < 200 ? at(10, e - 10).split(/[\\/]/).pop().trim() : ''; if (n) name = n } // squashed files often carry their real name
   }
   const said = r.headers.get('content-disposition')?.match(/filename="?([^";]+)/)?.[1]
-  name = said || name; return new File([buf], gz && !/\.gz$/i.test(name) ? name + '.gz' : name)
+  name = said || name; const f = new File([buf], gz && !/\.gz$/i.test(name) ? name + '.gz' : name); f.made = made && !said; return f // made: we made this name up from the title
 }
 const nameOf = s => { try { const u = new URL(s), id = u.href.match(/(\d+)\D*$/)?.[1]; return decodeURIComponent(u.hash.slice(1)) || (/\.php$|^\/module\//.test(u.pathname) ? `tune ${id}.mod` : decodeURIComponent(u.pathname.split('/').pop())) || 'tune.mod' } catch { return 'tune.mod' } }
 export function webScreen({ playFile, ready, canPlay }) {

@@ -6,16 +6,18 @@ A music player for your old Amiga tunes, inspired by [AmigaAMP](https://www.amig
 
 ## What it does
 
-- **Player:** mods (ProTracker, MED, XM, S3M, IT and more), wavs, mp3s and Amiga IFF samples. It has a playlist, a spectrum display, an equaliser and a tracker view that scrolls with the tune.
+- **Player:** mods (ProTracker, MED, XM, S3M, IT and more), wavs, mp3s and Amiga IFF samples. It has playlists, a spectrum display, an equaliser and a tracker view that scrolls with the tune.
+- **Playlists:** put tunes in order, then save, load or delete lists. They're kept in your browser with a copy of each tune. Save as a file makes a zip, with a normal `.m3u` inside, to share or move to another computer.
+- **JSI Radio:** pick a station and it plays an endless mix, fetched one tune at a time from the archives. It shows where each tune came from and can add it to a playlist.
 - **Files:** shows what's inside zips, disk images, Workbench `.info` icons, WHDLoad slaves and text files. It can list LHA archives, but most need unpacking first.
 - **Extract samples:** saves the samples from MOD, S3M, XM and IT tunes as WAVs, in a zip.
 - **Export to MP3:** turns a mod into an MP3.
 - **Web:** links to The Mod Archive, Amiga Music Preservation and Modland. Drag a tune's download link from one of those sites onto JSIAmp, or paste it, and it plays. Surprise me picks a random one.
 - **About:** version, crew, keys and formats.
 
-Stars, volume and other settings are remembered in your own browser.
+Volume and other settings are remembered in your own browser.
 
-Keys: Z previous, X play, C pause, V stop, B next, K keep, S shuffle.
+Keys: Z previous, X play, C pause, V stop, B next, K add to a playlist, S shuffle.
 
 ## The files
 
@@ -25,6 +27,8 @@ Keys: Z previous, X play, C pause, V stop, B next, K keep, S shuffle.
 - `samples.js`, `trackers.js`: extract samples.
 - `mp3worker.js`: makes MP3s.
 - `web.js`: the Web screen.
+- `radio.js`: JSI Radio and its stations.
+- `lists.js`: saved playlists.
 - `formats.js`: works out what a file is, and converts IFF samples.
 - `tune.js`: builds the little test mod that's in the playlist when you start.
 

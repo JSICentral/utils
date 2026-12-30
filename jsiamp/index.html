@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>JSIAmp</title>
-<meta name="claude:search" content="JSIAmp, an Amiga Workbench-style music player in the spirit of AmigaAMP and Winamp. Open a folder of MOD, XM, MED, WAV, MP3 and IFF 8SVX files and play them in the browser, with a playlist, spectrum analyser, ten-band equaliser and a scrolling tracker pattern view. Star the tunes worth keeping. A Files screen opens zips, disk images, Workbench .info icons, WHDLoad slaves and text files to show what they are, and pulls the samples out of MOD, S3M, XM and IT tunes as WAVs or saves a whole tune as an MP3. A Web screen searches online mod archives. Grey Workbench windows on a blue desktop.">
+<meta name="claude:search" content="JSIAmp, an Amiga Workbench-style music player in the spirit of AmigaAMP and Winamp. Open a folder of MOD, XM, MED, WAV, MP3 and IFF 8SVX files and play them in the browser, with playlists, a spectrum analyser, ten-band equaliser and a scrolling tracker pattern view. Save, edit and share playlists. JSI Radio plays an endless mix from online mod archives. A Files screen opens zips, disk images, Workbench .info icons, WHDLoad slaves and text files to show what they are, and pulls the samples out of MOD, S3M, XM and IT tunes as WAVs or saves a whole tune as an MP3. A Web screen searches online mod archives. Grey Workbench windows on a blue desktop.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 @font-face{font-family:Workbench;src:url(lib/workbench.woff2) format("woff2");font-display:block}
@@ -31,7 +31,7 @@ button:active,button[aria-pressed=true]{border-color:var(--ink) var(--lit) var(-
 <style>
 #bar{background:#fff;border-bottom:2px solid #000;display:flex;gap:16px;justify-content:space-between;align-items:center;padding:4px 10px;flex:none}
 #bar nav{display:flex;gap:4px}#bar nav button{min-height:44px;min-width:76px}#bar h1{white-space:nowrap}
-@media(max-width:480px){#bar{gap:8px;padding:4px 6px}#bar nav{gap:2px}#bar nav button{min-width:0;padding:0 7px}}
+@media(max-width:480px){#bar{gap:8px;padding:4px 6px}#bar nav{gap:2px}#bar nav button{min-width:0;padding:0 5px}#bar .ver{display:none}}
 #bar h1{font:inherit;margin:0}
 #desk{flex:1;display:grid;gap:10px;padding:10px;grid-template-columns:minmax(0,1fr);align-content:start}
 @media(min-width:700px){
@@ -41,7 +41,54 @@ button:active,button[aria-pressed=true]{border-color:var(--ink) var(--lit) var(-
 }
 body.over{outline:6px dashed var(--hot);outline-offset:-8px}
 </style>
-<div id="bar"><h1>JSIAmp <span class="ver"></span></h1><nav><button id="toPlay" aria-pressed="true">Player</button><button id="toFiles" aria-pressed="false">Files</button><button id="toWeb" aria-pressed="false">Web</button><button id="toAbout" aria-pressed="false">About</button></nav></div>
+<div id="bar"><h1>JSIAmp <span class="ver"></span></h1><nav><button id="toRadio" aria-pressed="false">Radio</button><button id="toPlay" aria-pressed="true">Player</button><button id="toFiles" aria-pressed="false">Files</button><button id="toWeb" aria-pressed="false">Web</button><button id="toAbout" aria-pressed="false">About</button></nav></div>
+<style>
+#radio:not([hidden]){flex:1;display:grid;gap:10px;padding:10px;grid-template-columns:minmax(0,1fr);align-content:start}
+#ron:not([hidden]){display:contents}
+#air .in{padding:10px;display:grid;gap:10px;align-content:start}
+#rface{display:grid;grid-template-columns:132px minmax(0,1fr);gap:4px 12px;padding:8px 10px;align-items:center}
+#rtime{font-size:44px;line-height:1}#rlen{display:block;font-size:15px;color:#a9c4f0;min-height:19px}
+#rname{grid-column:1/-1;font-size:18px;color:#ffb35c;min-height:24px;overflow-wrap:anywhere}#rsub{grid-column:1/-1;font-size:15px;color:#a9c4f0;min-height:19px}
+#rvolb{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center}
+#rviz{width:100%;height:60px;display:block;cursor:pointer}
+#rfacts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0}#rfacts:empty{display:none}#rfacts dt{color:#333}#rfacts dd{margin:0;overflow-wrap:anywhere}
+#rlinks{display:flex;flex-wrap:wrap;gap:6px}#rlinks button{min-height:44px}#radio p{margin:0;line-height:1.4}
+#stations{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px;padding:10px}
+#stations button{text-align:left;padding:7px 10px;white-space:normal;min-height:58px;line-height:1.2}#stations span{display:block;font-size:14px;color:#333;margin-top:2px}#stations [aria-pressed=true] span{color:#000}
+#rmsg{padding:0 10px 10px}#rmsg:empty{display:none}
+#rq{list-style:none;margin:8px;padding:0;overflow-y:auto;flex:1 1 0;min-height:200px;scrollbar-color:var(--title) #333}
+#rq li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}#rq button{background:none;border:0;min-height:40px;text-align:left;overflow:hidden;text-overflow:ellipsis;padding:0 8px}#rq span{color:#a9c4f0;font-size:15px;padding-right:10px}#rq .none{display:block;padding:14px 12px;color:#cfe0ff}
+#rtrk .in{padding:8px;flex:1;display:flex}#rpatb{position:relative;flex:1;min-height:230px}#rpat{position:absolute;inset:0;width:100%;height:100%;display:block}
+#roff{max-width:640px;margin:0 auto;width:100%}#roff .in{padding:14px;display:grid;gap:12px;justify-items:start}
+@media(min-width:800px){#radio:not([hidden]){grid-template:"air sta" auto "air que" minmax(230px,1fr) "trk trk" minmax(240px,1fr)/minmax(330px,430px) minmax(0,1fr);align-content:stretch}#air{grid-area:air}#sta{grid-area:sta}#que{grid-area:que}#rtrk{grid-area:trk}#roff{grid-column:1/-1}}
+@media(max-width:799px){#stations{grid-template-columns:repeat(2,minmax(0,1fr))}#rq{flex:none;height:300px}}
+</style>
+<main id="radio" hidden>
+<div id="ron">
+<section class="win" id="air" aria-label="On air">
+ <header><h2>JSI Radio</h2></header>
+ <div class="in">
+  <div id="rface" class="well lcd"><div><span id="rtime">0:00</span><span id="rlen"></span></div><canvas id="rviz" role="img" aria-label="Spectrum analyser. Click to change the display."></canvas><div id="rname">JSI Radio</div><div id="rsub">Pick a station</div></div>
+  <div class="keys">
+   <button id="rprev" aria-label="Previous tune" title="Previous (Z)"><svg viewBox="0 0 22 18"><path d="M1 1h3v16H1zM12 1v16L4 9zM21 1v16l-8-8z"/></svg></button>
+   <button id="rgo" aria-label="Play" title="Play (X)"><svg viewBox="0 0 22 18"><path d="M5 1l13 8-13 8z"/></svg></button>
+   <button id="rpause" aria-label="Pause" title="Pause (C)"><svg viewBox="0 0 22 18"><path d="M5 1h4v16H5zM13 1h4v16h-4z"/></svg></button>
+   <button id="rstop" aria-label="Stop" title="Stop (V)"><svg viewBox="0 0 22 18"><path d="M4 2h14v14H4z"/></svg></button>
+   <button id="rnext" aria-label="Skip to the next tune" title="Next (B)"><svg viewBox="0 0 22 18"><path d="M18 1h3v16h-3zM10 1v16l8-8zM1 1v16l8-8z"/></svg></button>
+   <button id="radd" aria-label="Add this tune to a playlist" title="Add to a playlist (K)"><svg viewBox="0 0 22 18"><path d="M9 2h4v5h5v4h-5v5H9v-5H4V7h5z"/></svg></button>
+  </div>
+  <label id="rvolb">Volume <input type="range" id="rvol" min="0" max="100"></label>
+  <dl id="rfacts"></dl>
+  <div id="rlinks" hidden><a id="rpage" class="go" target="_blank" rel="noopener">Its page</a><a id="rget" class="go" target="_blank" rel="noopener">Download</a><button id="rlook">Open in Files</button></div>
+ </div>
+</section>
+<section class="win" id="sta" aria-label="Stations"><header><h2>Stations</h2></header><div id="stations"></div><p id="rmsg" role="status"></p></section>
+<section class="win" id="que" aria-label="Coming up"><header><h2>Coming up</h2></header><ul id="rq" class="well lcd"></ul></section>
+<section class="win" id="rtrk" aria-label="Tracker"><header><h2>Tracker</h2></header><div class="in"><div id="rpatb" class="well lcd"><canvas id="rpat" role="img" aria-label="Pattern data scrolling as the tune plays"></canvas></div></div></section>
+</div>
+<section class="win" id="roff" aria-label="JSI Radio" hidden><header><h2>JSI Radio</h2></header><div class="in"><p>Radio fetches its tunes from the online archives, and pages on claude.ai aren't allowed to do that. It works on the GitHub copy.</p><a class="go main" href="https://jsicentral.github.io/utils/jsiamp/#radio" target="_blank" rel="noopener">Open JSI Radio</a></div></section>
+</main>
+
 <main id="desk">
 
 <style>
@@ -81,7 +128,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:16px;border-radius:0;backg
    <button id="pause" aria-label="Pause" title="Pause (C)"><svg viewBox="0 0 22 18"><path d="M5 1h4v16H5zM13 1h4v16h-4z"/></svg></button>
    <button id="stop" aria-label="Stop" title="Stop (V)"><svg viewBox="0 0 22 18"><path d="M4 2h14v14H4z"/></svg></button>
    <button id="next" aria-label="Next tune" title="Next (B)"><svg viewBox="0 0 22 18"><path d="M18 1h3v16h-3zM10 1v16l8-8zM1 1v16l8-8z"/></svg></button>
-   <button id="keep" aria-label="Keep this tune" title="Keep this tune (K)"><svg viewBox="0 0 22 18"><path d="M11 0l3 6 7 1-5 4 1 7-6-3-6 3 1-7-5-4 7-1z"/></svg></button>
+   <button id="keep" aria-label="Add this tune to a playlist" title="Add to a playlist (K)"><svg viewBox="0 0 22 18"><path d="M9 2h4v5h5v4h-5v5H9v-5H4V7h5z"/></svg></button>
   </div>
   <div class="two">
    <label>Volume <input type="range" id="vol" min="0" max="100" value="80"></label>
@@ -98,13 +145,12 @@ input[type=range]::-moz-range-thumb{width:22px;height:16px;border-radius:0;backg
 #q{background:#fff;border:2px solid;border-color:#000 #fff #fff #000;padding:0 8px;min-height:40px;width:100%}
 #kind{min-height:40px}
 #rows{list-style:none;margin:0 8px;padding:0;flex:1 1 0;min-height:260px;overflow-y:auto;scrollbar-color:var(--title) #333}
-#rows li{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;align-items:stretch;content-visibility:auto;contain-intrinsic-size:auto 40px}
+#rows li{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-auto-flow:column;grid-auto-columns:40px;align-items:stretch;content-visibility:auto;contain-intrinsic-size:auto 40px}
 #rows button{background:none;border:0;min-height:40px;color:inherit}
 #rows .t{text-align:left;overflow:hidden;text-overflow:ellipsis;padding:0 8px}
 #rows span{align-self:center;color:#a9c4f0;font-size:15px}
 #rows .k{padding:0;display:grid;place-items:center}
-#rows .k svg{width:20px;height:18px;fill:none;stroke:#7a93bd;stroke-width:1.5}
-#rows .kept .k svg{fill:var(--hot);stroke:var(--hot)}
+#rows span{padding-right:6px}#rows .k svg{width:18px;height:15px;fill:#a9c4f0}#rows .k:hover svg{fill:var(--hot)}#save:disabled{color:#666}
 #rows .on{background:#0055aa}#rows .on span{color:#fff}
 #rows .bad .t{color:#ff9d8a;text-decoration:line-through}
 #rows .ghost .t{color:#8b97ad}
@@ -116,8 +162,8 @@ input[type=range]::-moz-range-thumb{width:22px;height:16px;border-radius:0;backg
 </style>
 <section class="win" id="list" aria-label="Playlist">
  <header><h2 id="count">Playlist</h2><button data-shut="list" aria-label="Roll up or open the playlist"></button></header>
- <div class="tools"><button id="folder">Open folder</button><button id="files">Add files</button><button id="copy">Copy kept list</button><button id="clear">Clear</button></div>
- <div class="find"><input id="q" type="search" placeholder="Find a tune" aria-label="Find a tune" autocomplete="off"><select id="kind" aria-label="Show"><option value="">All</option><option value="mod">Mods</option><option value="audio">Wavs, mp3s</option><option value="kept">Kept</option></select></div>
+ <div class="tools"><button id="folder">Open folder</button><button id="files">Add files</button><button id="load">Load</button><button id="save">Save</button><button id="edit" aria-pressed="false">Edit</button><button id="clear">Clear</button></div>
+ <div class="find"><input id="q" type="search" placeholder="Find a tune" aria-label="Find a tune" autocomplete="off"><select id="kind" aria-label="Show"><option value="">All</option><option value="mod">Mods</option><option value="audio">Wavs, mp3s</option></select></div>
  <ul id="rows" class="well lcd"></ul>
  <footer><span id="msg" role="status"></span></footer>
 </section>
@@ -261,7 +307,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:16px;border-radius:0;backg
 </section>
 <section class="win" aria-label="Keys">
  <header><h2>Keys</h2></header>
- <div class="in"><dl><dt>X</dt><dd>Play</dd><dt>C or Space</dt><dd>Pause</dd><dt>V</dt><dd>Stop</dd><dt>Z and B</dt><dd>Previous and next tune</dd><dt>Left and right</dt><dd>Skip 5 seconds</dd><dt>K</dt><dd>Keep this tune</dd><dt>S</dt><dd>Shuffle</dd></dl></div>
+ <div class="in"><dl><dt>X</dt><dd>Play</dd><dt>C or Space</dt><dd>Pause</dd><dt>V</dt><dd>Stop</dd><dt>Z and B</dt><dd>Previous and next tune</dd><dt>Left and right</dt><dd>Skip 5 seconds</dd><dt>K</dt><dd>Add to a playlist</dd><dt>S</dt><dd>Shuffle</dd></dl></div>
 </section>
 <section class="win" aria-label="Thanks">
  <header><h2>Thanks</h2></header>
@@ -269,14 +315,25 @@ input[type=range]::-moz-range-thumb{width:22px;height:16px;border-radius:0;backg
 </section>
 </div>
 </main>
+<style>
+#dlg{padding:0;width:min(520px,calc(100vw - 20px));max-height:calc(100dvh - 20px);color:#000}#dlg:not([open]){display:none}#dlg::backdrop{background:#00224488}
+#dlg header{flex:none}#dlgX{border-width:0 2px 0 0!important}#dlgX::before{width:14px!important;height:14px!important;background:linear-gradient(#000,#000) center/4px 4px no-repeat,#fff!important}
+#dlgB{padding:12px;display:grid;gap:12px;overflow-y:auto;grid-template-columns:minmax(0,1fr)}#dlgB p{margin:0;line-height:1.4}#dlgB p:empty{display:none}#dlgB .what{overflow-wrap:anywhere;font-size:18px}
+#dlgB form{display:grid;gap:12px}#dlgB label{display:grid;gap:6px}#dlgB input{background:#fff;border:2px solid;border-color:#000 #fff #fff #000;padding:0 10px;min-height:46px;width:100%;font-size:18px}
+#dlgB button{min-height:44px}#dlgB .main{background:var(--title)}#dlgB button:disabled{color:#666}.acts{display:flex;flex-wrap:wrap;gap:6px}
+#dlgB ul{list-style:none;margin:0;padding:0;max-height:46vh;overflow-y:auto}#dlgB li{padding:8px;display:grid;gap:8px;border-bottom:2px solid #1c2c50}#dlgB li:last-child{border:0}#dlgB li>div:first-child:not(.acts){display:flex;justify-content:space-between;gap:10px}
+#dlgB b{font-weight:400;overflow-wrap:anywhere}#dlgB i{font-style:normal;color:#a9c4f0;font-size:15px;white-space:nowrap}#dlgB li button{color:#000}#dlgB li .pick{background:none;border:0;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;white-space:normal;padding:0 4px;width:100%}#dlgB .none{color:#cfe0ff;line-height:1.5}
+</style>
+<dialog id="dlg" class="win" aria-labelledby="dlgT"><header><button id="dlgX" aria-label="Close"></button><h2 id="dlgT"></h2></header><div id="dlgB"></div></dialog>
+<input type="file" id="fList" hidden>
 <input type="file" id="fWeb" multiple hidden>
 <script>
 // Change the version here with every release. On GitHub Pages it is added to each file's address, so a browser never
 // mixes a new page with old code it saved earlier.
-const JSIAMP = '1.2', FRESH = location.hostname.endsWith('github.io') || location.hash === '#fresh' ? '?v=' + JSIAMP : ''
+const JSIAMP = '1.3', FRESH = location.hostname.endsWith('github.io') || location.hash === '#fresh' ? '?v=' + JSIAMP : ''
 if (FRESH) {
   const map = document.createElement('script'); map.type = 'importmap'
-  map.textContent = JSON.stringify({ imports: Object.fromEntries(['decode', 'engine', 'files', 'formats', 'samples', 'trackers', 'tune', 'web'].map(f => ['./' + f + '.js', './' + f + '.js' + FRESH])) })
+  map.textContent = JSON.stringify({ imports: Object.fromEntries(['decode', 'engine', 'files', 'formats', 'lists', 'radio', 'samples', 'trackers', 'tune', 'web'].map(f => ['./' + f + '.js', './' + f + '.js' + FRESH])) })
   document.head.append(map)
 }
 { const s = document.createElement('script'); s.type = 'module'; s.src = 'app.js' + FRESH; document.body.append(s) }

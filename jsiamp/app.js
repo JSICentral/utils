@@ -1,7 +1,9 @@
 import { guess, sniff, toWav, wavInfo } from './formats.js'
 import { jsiTune } from './tune.js'
 import { filesScreen } from './files.js'
-import { webScreen } from './web.js'
+import { webScreen, grab, CAN_FETCH } from './web.js'
+import { radioScreen } from './radio.js'
+import { listWindow, shelf, fromFile, sure } from './lists.js'
 
 const VERSION = JSIAMP // set in index.html
 const $ = id => document.getElementById(id)
@@ -69,13 +71,13 @@ const AHEAD = 12, BLOCKS = 25
 let gen = 0, queue = [], due = 0, asked = 0, ended = false, basePos = 0
 let loadId = 0, waitMeta = null, pats = new Map(), wanted = new Set()
 const probes = new Map(); let probeId = 0
-async function canPlay(file) {
+async function canPlay(file) { // the tune's length and title, or null
   await engine; const buf = await file.arrayBuffer(), id = ++probeId
   return new Promise(r => { probes.set(id, r); send({ cmd: 'probe', id, buf }) })
 }
 function fromEngine(m) {
   if (m.cmd === 'meta' || m.cmd === 'fail') { if (m.id === loadId && waitMeta) { const f = waitMeta; waitMeta = null; f(m.cmd === 'meta' ? m : null) } }
-  else if (m.cmd === 'probed') { probes.get(m.id)?.(m.ok); probes.delete(m.id) }
+  else if (m.cmd === 'probed') { probes.get(m.id)?.(m.info); probes.delete(m.id) }
   else if (m.cmd === 'pattern') { if (m.id === loadId) pats.set(m.p, m.rows) }
   else if (m.cmd === 'chunk' && m.gen === gen) {
     asked--; health.ms += m.ms; health.made += m.n / ctx.sampleRate
@@ -114,12 +116,13 @@ const health = {
 
 /* ---------- playlist ---------- */
 let all = [], view = [], cur = null, mode = null, playing = false, paused = false, meta = null, wavUrl = null, token = 0
-const kept = new Map(Object.entries(store.get('kept', {})))
+let listName = '', dirty = false, editing = false, onAir = false // the saved playlist that is open, whether it has changed, and whether the radio is on
 const hash = s => { let a = 5381, b = 52711; for (const c of s) { const k = c.codePointAt(0); a = (a * 33 ^ k) >>> 0; b = (b * 31 ^ k) >>> 0 } return 't' + a.toString(36) + b.toString(36) }
-const STAR = '<svg viewBox="0 0 22 18" aria-hidden="true"><path d="M11 1l3 5 6 1-4 4 1 6-6-3-6 3 1-6-4-4 6-1z"/></svg>'
+const svg = d => `<svg viewBox="0 0 22 18" aria-hidden="true"><path d="${d}"/></svg>`
+const PLUS = svg('M9 2h4v5h5v4h-5v5H9v-5H4V7h5z'), UP = svg('M11 3l8 11H3z'), DOWN = svg('M11 15L3 4h16z'), CROSS = svg('M5 1l6 5 6-5 3 3-6 5 6 5-3 3-6-5-6 5-3-3 6-5-6-5z')
 
 async function add(list) { // list of [File, path]
-  const have = new Set(all.map(t => t.id)); let added = 0, junk = 0, i = 0
+  const have = new Set(all.map(t => t.id)); let added = 0, junk = 0, i = 0, found = 0
   const fresh = []
   for (const [file, path] of list) {
     if (++i % 50 === 0) { say(`Reading ${i} of ${list.length}...`); await new Promise(r => setTimeout(r)) }
@@ -127,72 +130,79 @@ async function add(list) { // list of [File, path]
     // No clue in the name (common on Amiga disks): look at the first bytes
     if (!kind && file.size > 64) try { kind = sniff(new Uint8Array(await file.slice(0, 1100).arrayBuffer())) } catch {}
     if (!kind || kind === 'junk') { junk++; continue }
-    const id = hash(file.name + '|' + file.size); if (have.has(id)) continue
-    have.add(id); fresh.push({ id, file, path, name: file.name, kind, size: file.size, secs: kept.get(id)?.secs || 0 }); added++
+    const id = hash(file.name + '|' + file.size)
+    // A tune that was in the list by name only: here is its file
+    const lost = all.find(t => !t.file && (t.id === id || !t.size && t.name === file.name)); if (lost) { Object.assign(lost, { id, file, size: file.size, bad: false }); have.add(id); found++; continue }
+    if (have.has(id)) continue
+    have.add(id); fresh.push({ id, file, path, name: file.name, kind, size: file.size, secs: 0 }); added++
   }
   fresh.sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true, sensitivity: 'base' }))
   if (added && all[0]?.demo) { if (cur === all[0] && !playing) cur = null; all.shift() }
-  all.push(...fresh); draw()
-  say(added ? `Added ${added} tune${added > 1 ? 's' : ''}.${junk ? ` Skipped ${junk} other file${junk > 1 ? 's' : ''}.` : ''}` : list.length ? `Nothing new to play in there (${list.length} file${list.length > 1 ? 's' : ''} checked).` : 'That folder came back empty.')
+  all.push(...fresh); if (added) dirty = true; draw()
+  say(found && !added ? `Found ${found} missing tune${found > 1 ? 's' : ''}.` : added ? `Added ${added} tune${added > 1 ? 's' : ''}.${junk ? ` Skipped ${junk} other file${junk > 1 ? 's' : ''}.` : ''}` : list.length ? `Nothing new to play in there (${list.length} file${list.length > 1 ? 's' : ''} checked).` : 'That folder came back empty.')
   if (!cur && view.length) cue(view[0])
   return junk
 }
 function draw() {
   const q = $('q').value.trim().toLowerCase(), k = $('kind').value
   const hit = t => !q || (t.path + ' ' + (t.title || '')).toLowerCase().includes(q)
-  view = all.filter(t => hit(t) && (!k || (k === 'kept' ? kept.has(t.id) : k === 'mod' ? t.kind === 'mod' : t.kind !== 'mod')))
+  view = all.filter(t => hit(t) && (!k || (k === 'mod' ? t.kind === 'mod' : t.kind !== 'mod')))
   const f = document.createDocumentFragment()
   for (const t of view) f.append(row(t))
-  if (k === 'kept') { const have = new Set(all.map(t => t.id)); for (const [id, t] of kept) if (!have.has(id) && hit(t)) f.append(row({ ...t, id }, true)) }
-  if (!f.childNodes.length) { const li = document.createElement('li'); li.className = 'none'; li.textContent = k === 'kept' && !q ? 'Nothing kept yet. Press the star on a tune you might want in a production.' : all.length ? 'No tunes match.' : 'Open your folder of mods, wavs and mp3s, or drop it here.'; f.append(li) }
+  if (!f.childNodes.length) { const li = document.createElement('li'); li.className = 'none'; li.textContent = all.length ? 'No tunes match.' : 'Open your folder of mods, wavs and mp3s, drop it here, or load a playlist.'; f.append(li) }
   $('rows').replaceChildren(f); count()
 }
-function row(t, ghost) {
-  const li = document.createElement('li'), b = document.createElement('button'), s = document.createElement('span'), k = document.createElement('button')
-  li.dataset.id = t.id; li.className = [t === cur && 'on', kept.has(t.id) && 'kept', t.bad && 'bad', ghost && 'ghost'].filter(Boolean).join(' ')
-  b.className = 't'; b.textContent = t.name; b.title = ghost ? 'Open the folder it lives in to play it' : t.path; b.disabled = !!ghost
+const canGet = t => t.file || t.src && CAN_FETCH
+function row(t) {
+  const li = document.createElement('li'), b = document.createElement('button'), s = document.createElement('span')
+  li.dataset.id = t.id; li.className = [t === cur && 'on', t.bad && 'bad', !canGet(t) && 'ghost'].filter(Boolean).join(' ')
+  b.className = 't'; b.textContent = t.name; b.title = canGet(t) ? t.path : 'Open the folder it lives in to play it'
   s.textContent = t.bad ? "won't play" : t.secs ? mmss(t.secs) : ''
-  k.className = 'k'; k.innerHTML = STAR; k.setAttribute('aria-label', 'Keep ' + t.name); k.setAttribute('aria-pressed', kept.has(t.id)); k.style.background = 'none'
-  li.append(b, s, k); return li
+  const act = (cls, icon, label) => { const k = document.createElement('button'); k.className = 'k ' + cls; k.innerHTML = icon; k.setAttribute('aria-label', label); return k }
+  li.append(b, s, ...(editing ? [act('up', UP, `Move ${t.name} up`), act('dn', DOWN, `Move ${t.name} down`), act('rm', CROSS, `Take ${t.name} off the list`)] : [act('ad', PLUS, `Add ${t.name} to a playlist`)])); return li
 }
-function redo(t) { const o = [...$('rows').children].find(l => l.dataset.id === t.id); if (o) o.replaceWith(row(t)) }
-function count() { const n = all.length; $('count').textContent = `Playlist: ${n} tune${n === 1 ? '' : 's'}, ${kept.size} kept` }
+function redo(t) { const o = [...$('rows').children].find(l => l.dataset.id === t.id); if (o && all.includes(t)) o.replaceWith(row(t)) }
+const mine = () => all.filter(t => !t.demo)
+function count() { const n = all.length; $('count').textContent = `${listName ? 'Playlist: ' + listName + ',' : 'Playlist:'} ${n} tune${n === 1 ? '' : 's'}${listName && dirty ? ', changed' : ''}`; $('count').title = $('count').textContent; $('save').disabled = !mine().length }
 $('rows').onclick = e => {
-  const li = e.target.closest('li[data-id]'); if (!li) return
-  const t = all.find(x => x.id === li.dataset.id)
-  if (e.target.closest('.k')) return keep(t || { ...kept.get(li.dataset.id), id: li.dataset.id })
-  if (t && e.target.closest('.t')) play(t)
+  const li = e.target.closest('li[data-id]'), t = li && all.find(x => x.id === li.dataset.id); if (!t) return
+  const k = e.target.closest('.k'); if (!k) { if (e.target.closest('.t')) play(t); return }
+  if (k.matches('.ad')) return lists.addTo(t)
+  const v = view.indexOf(t), side = k.matches('.up') ? view[v - 1] : view[v + 1], cls = k.classList[1]
+  if (cls === 'rm') { all.splice(all.indexOf(t), 1); if (t === cur && !playing) cur = null }
+  else { if (!side) return; all.splice(all.indexOf(t), 1); all.splice(all.indexOf(side) + (cls === 'dn' ? 1 : 0), 0, t) } // past the next one you can see
+  dirty = true; const y = $('rows').scrollTop; draw(); $('rows').scrollTop = y
+  const rows = [...$('rows').children]; (cls === 'rm' ? rows[Math.min(v, rows.length - 1)] : rows.find(l => l.dataset.id === t.id))?.querySelector('.' + cls)?.focus()
+}
+function putList(name, tunes, end) { // show a saved playlist, or add it to the end of this one
+  const got = tunes.map(t => ({ ...t, id: t.id || hash(t.name + '|' + (t.size || t.src || 0)), path: t.path || t.name, size: t.size || 0, secs: t.secs || 0 }))
+  if (end) { const have = new Set(all.map(t => t.id)), more = got.filter(t => !have.has(t.id)); if (all[0]?.demo && more.length) all.shift(); all.push(...more); if (more.length) dirty = true; draw(); say(`Added ${more.length} from ${name}.`) }
+  else { stop(); onAir = false; radio.halt(); past.length = 0; all = got; listName = name; dirty = false; cur = null; $('q').value = $('kind').value = ''; draw(); if (all[0]) cue(all[0]); else show(null); say(`Loaded ${name}.`) }
+  const gone = got.filter(t => !canGet(t)).length; if (gone) say(`Loaded ${name}. ${gone} tune${gone > 1 ? 's are' : ' is'} here by name only: open the folder ${gone > 1 ? 'they live' : 'it lives'} in.`)
+  route('player')
+}
+async function openList(file) { const l = await fromFile(file).catch(() => null); if (!l) return false; putList(l.name, l.tunes); dirty = true; count(); return true }
+const lists = listWindow({
+  name: () => listName, tunes: mine, open: putList, pickFile: () => $('fList').click(), risky: () => dirty && mine().length > 0, saveFile: (n, d) => screen.saveFile(n, d),
+  saved: (n, left) => { listName = n; dirty = false; count(); say(`Saved ${n}.${left ? ` No room for a copy of ${left} tune${left > 1 ? 's' : ''}, so ${left > 1 ? 'those are' : 'that one is'} saved by name only.` : ''}`) },
+  deleted: n => { if (n === listName) { listName = ''; dirty = true; count() } },
+  grew: (n, t) => { if (n === listName && !all.some(x => x.id === t.id)) { const was = dirty; all.push({ ...t }); draw(); dirty = was; count() } say(`Added to ${n}.`); $('rmsg').textContent = `Added to ${n}.` },
+  toPlayer: t => { if (all[0]?.demo) all.shift(); if (!all.some(x => x.id === t.id)) { all.push({ ...t }); dirty = true } draw(); $('rmsg').textContent = 'Added to the list on the Player screen.' }
+})
+// Stars came before playlists: turn any old ones into a playlist, once
+async function moveStars(more = {}) {
+  const old = { ...store.get('kept', {}), ...more }, ids = Object.keys(old); if (!ids.length || store.get('starsMoved', false)) return
+  try { if (!await shelf.get('Starred tunes')) await shelf.put('Starred tunes', ids.map(id => ({ ...old[id], id }))); store.set('starsMoved', true) } catch {}
 }
 
-/* ---------- keepers: saved on this device, and with the page so they follow you (and Clawed can read them) ---------- */
-let db = null, dbLine = Promise.resolve()
-function keep(t) {
-  if (!t) return
-  const on = !kept.has(t.id)
-  if (on) kept.set(t.id, { name: t.name, path: t.path || t.name, title: t.title || '', kind: t.kind || '', secs: Math.round(t.secs || 0), size: t.size || 0, at: new Date().toISOString() })
-  else kept.delete(t.id)
-  store.set('kept', Object.fromEntries(kept)); push(t.id)
-  if ($('kind').value === 'kept') draw(); else { if (all.includes(t)) redo(t); count() }
-  lit()
-}
-let push = function (id) {
-  if (!db) return
-  dbLine = dbLine.then(() => { const d = db.doc('keepers/' + id), v = kept.get(id); return v ? d.set(v) : d.delete() }).catch(() => say('Saved on this device only. The shared copy did not update.'))
-}
+/* On claude.ai the page has a small database: it holds the old stars and the playback check */
+let db = null
 async function link() {
   db = await window.claude?.use?.('db').catch(() => null) || null
-  if (!db) return
-  let first = true
-  db.collection('keepers').onSnapshot(s => {
-    if (s.metadata?.fromCache) return
-    const seen = new Set()
-    for (const d of s.docs) { seen.add(d.id); if (!kept.has(d.id)) kept.set(d.id, { ...d.data() }) }
-    for (const id of [...kept.keys()]) if (!seen.has(id)) { if (first && !store.get('synced', false)) push(id); else if (!pendingIds.has(id)) kept.delete(id) }
-    first = false; store.set('synced', true); store.set('kept', Object.fromEntries(kept)); draw(); lit()
-  }, () => {})
+  let more = {}
+  if (db && !store.get('starsMoved', false)) try { const s = await db.collection('keepers').get(); for (const d of s.docs) more[d.id] = { ...d.data() } } catch {}
+  moveStars(more)
 }
-const pendingIds = new Set()
-{ const p0 = push; push = id => { if (!db) return; pendingIds.add(id); p0(id); dbLine = dbLine.then(() => pendingIds.delete(id)) } }
 
 /* ---------- playing ---------- */
 function show(t) {
@@ -202,17 +212,22 @@ function show(t) {
 function mark(t) { const o = cur; cur = t; if (o) redo(o); if (t) { redo(t); const li = [...$('rows').children].find(l => l.dataset.id === t.id); if (li) { const r = $('rows'), y = li.offsetTop - r.offsetTop; if (y < r.scrollTop || y > r.scrollTop + r.clientHeight - 50) r.scrollTop = y - r.clientHeight / 3 } } lit() }
 function cue(t) { mark(t); show(t); $('sub').textContent = 'Press play' }
 function lit() {
-  $('keep').setAttribute('aria-pressed', !!cur && kept.has(cur.id)); $('go').setAttribute('aria-pressed', playing && !paused); $('pause').setAttribute('aria-pressed', playing && paused)
+  for (const p of ['', 'r']) { $(p + 'go').setAttribute('aria-pressed', playing && !paused && (!p || onAir)); $(p + 'pause').setAttribute('aria-pressed', playing && paused && (!p || onAir)) }
   if (navigator.mediaSession) try { navigator.mediaSession.playbackState = playing ? paused ? 'paused' : 'playing' : 'none' } catch {}
 }
 function silence() { hush(); audio.pause(); audio.removeAttribute('src'); audio.load(); if (wavUrl) { URL.revokeObjectURL(wavUrl); wavUrl = null } }
 function stop() { token++; loadId++; silence(); playing = paused = false; mode = null; lit() }
 
-async function play(t) {
+async function play(t, air = false) {
   if (!t) return
+  onAir = air; if (!air) radio.halt()
   paused = false; wake(); stop(); const me = ++token
   mark(t); show(t); meta = null; playing = true; lit(); $('sub').textContent = 'Loading...'; $('trkT').textContent = 'Tracker'; $('info').textContent = ''
   try {
+    if (!t.file) { // a playlist can hold a tune by name only
+      if (!canGet(t)) throw Object.assign(Error('no file'), { name: 'Missing' })
+      $('sub').textContent = 'Fetching...'; const f = (await unzip([[await grab(t.src, t.name), t.name]]))[0][0]; if (me !== token) return; t.file = f
+    }
     const buf = await t.file.arrayBuffer(); if (me !== token) return
     const u = new Uint8Array(buf), kind = sniff(u) || t.kind
     let ok = false
@@ -221,14 +236,13 @@ async function play(t) {
     if (me !== token) return
     if (!ok) throw Error('unknown format')
     t.bad = false; dry = 0
-    if (kept.has(t.id)) { const k = kept.get(t.id); if (Math.round(t.secs) !== k.secs || (t.title || '') !== k.title) { kept.set(t.id, { ...k, secs: Math.round(t.secs), title: t.title || '' }); store.set('kept', Object.fromEntries(kept)); push(t.id) } }
-    redo(t); show(t)
+    redo(t); show(t); if (onAir) radio.draw()
     if (navigator.mediaSession) try { navigator.mediaSession.metadata = new MediaMetadata({ title: t.title || t.name, artist: 'JSIAmp' }) } catch {}
   } catch (e) {
     if (me !== token) return
-    t.bad = true; redo(t); stop(); $('sub').textContent = "That one won't play"
-    say(/NotFound|NotReadable/.test(e.name) ? `Could not read ${t.name}. If it is online-only in OneDrive, download it first.` : `${t.name} won't play: damaged, packed, or a format I don't know.`)
-    if (++dry < view.length) { const w = token; setTimeout(() => { if (w === token) step(1, true) }, 900) }
+    const gone = e.name === 'Missing'; t.bad = !gone && !!t.file; redo(t); stop(); $('sub').textContent = gone ? 'This one is only here by name' : "That one won't play"
+    say(gone ? `Open the folder ${t.name} lives in to play it.` : !t.file ? e.message : /NotFound|NotReadable/.test(e.name) ? `Could not read ${t.name}. If it is online-only in OneDrive, download it first.` : `${t.name} won't play: damaged, packed, or a format I don't know.`)
+    if (++dry < (onAir ? 8 : view.length)) { const w = token; setTimeout(() => { if (w === token) step(1, true) }, 900) }
   }
 }
 let dry = 0
@@ -279,11 +293,12 @@ function id3(u) {
   return out
 }
 function finished() {
-  if (cfg.rep === 2 && cur) return play(cur)
+  if (cfg.rep === 2 && cur && !onAir) return play(cur)
   step(1, true)
 }
 const past = []
 function step(d, auto) {
+  if (onAir) return radio.next(d)
   if (!view.length) { if (auto) stop(); return }
   const i = view.indexOf(cur)
   if (cfg.shuf) {
@@ -311,13 +326,16 @@ function pause() {
   if (paused) { audio.pause(); ctx.suspend() } else { ctx.resume(); if (mode === 'audio') audio.play().catch(() => {}) }
   lit()
 }
-const hitPlay = () => playing && paused ? pause() : play(cur || view[0])
+const hitPlay = () => playing && paused ? pause() : play(cur || view[0], onAir && !!cur)
 
 /* ---------- controls ---------- */
 $('go').onclick = hitPlay; $('pause').onclick = pause
-$('stop').onclick = () => { stop(); if (cur) $('sub').textContent = 'Stopped' }
+$('stop').onclick = () => { radio.halt(); stop(); if (cur) $('sub').textContent = 'Stopped' }
 $('next').onclick = () => { wake(); step(1) }; $('prev').onclick = () => { wake(); step(-1) }
-$('keep').onclick = () => keep(cur)
+$('keep').onclick = () => lists.addTo(cur, onAir)
+$('save').onclick = () => lists.save(); $('load').onclick = () => lists.load()
+$('edit').onclick = () => { editing = !editing; $('edit').setAttribute('aria-pressed', editing); $('edit').textContent = editing ? 'Done' : 'Edit'; draw() }
+$('fList').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f && !await openList(f)) say('That file is not a playlist.') }
 let drag = false
 $('pos').oninput = () => { drag = true; $('time').textContent = mmss($('pos').value / 1000 * (cur?.secs || 0)) }
 $('pos').onchange = () => { drag = false; seek($('pos').value / 1000 * (cur?.secs || 0)) }
@@ -345,21 +363,23 @@ for (const x of ['', '2']) { $('folder' + x).onclick = () => $('fFolder').click(
 for (const id of ['fFolder', 'fFiles']) $(id).onchange = async e => { const l = [...e.target.files].map(f => [f, f.webkitRelativePath || f.name]); e.target.value = ''; await take(l) }
 // Everything goes on the Files screen; anything that plays also goes in the playlist
 const screen = filesScreen({ addTunes: add, hushTune: () => { if (playing && !paused) pause() }, playTune: async (f, path) => { await add([[f, path]]); const t = all.find(x => x.id === hash(f.name + '|' + f.size)); if (t) { play(t); say('Playing ' + t.name) } } })
-async function take(l) {
-  // Some archives squash tunes with gzip: open those up first
-  l = await Promise.all(l.map(async ([f, path]) => {
+// Some archives squash tunes with gzip: open those up first
+const unzip = l => Promise.all(l.map(async ([f, path]) => {
     if (!/\.(gz|adz)$/i.test(f.name) || f.size > 5e7) return [f, path]
     try { const strip = s => s.replace(/\.gz$/i, '').replace(/\.adz$/i, '.adf'); return [new File([await new Response(f.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()], strip(f.name)), strip(path)] } catch { return [f, path] }
-  }))
+}))
+async function take(l) {
+  if (l.length === 1 && /\.(m3u8?|zip)$/i.test(l[0][0].name) && await openList(l[0][0])) return // a playlist, not a folder of files
+  l = await unzip(l)
   const fresh = screen.add(l), other = await add(l)
   if (l.length && other === l.length) { route('files'); if (fresh.length === 1) screen.look(fresh[0]) } else if (other) say($('msg').textContent.replace(/Skipped .*/, `${other} other file${other > 1 ? 's are' : ' is'} on the Files screen.`))
 }
 function route(to) {
-  if (!['files', 'web', 'about'].includes(to)) to = 'player'
-  for (const [name, page, tab] of [['player', 'desk', 'toPlay'], ['files', 'fscr', 'toFiles'], ['web', 'web', 'toWeb'], ['about', 'about', 'toAbout']]) { $(page).hidden = name !== to; $(tab).setAttribute('aria-pressed', name === to) }
+  if (!['radio', 'files', 'web', 'about'].includes(to)) to = 'player'
+  for (const [name, page, tab] of [['radio', 'radio', 'toRadio'], ['player', 'desk', 'toPlay'], ['files', 'fscr', 'toFiles'], ['web', 'web', 'toWeb'], ['about', 'about', 'toAbout']]) { $(page).hidden = name !== to; $(tab).setAttribute('aria-pressed', name === to) }
   if (location.hash !== '#' + to) history.replaceState(null, '', '#' + to)
 }
-$('toPlay').onclick = () => route('player'); $('toFiles').onclick = () => route('files'); $('toWeb').onclick = () => route('web'); $('toAbout').onclick = () => route('about')
+$('toRadio').onclick = () => route('radio'); $('toPlay').onclick = () => route('player'); $('toFiles').onclick = () => route('files'); $('toWeb').onclick = () => route('web'); $('toAbout').onclick = () => route('about')
 addEventListener('hashchange', () => route(location.hash.slice(1))); if (location.hash.length > 1) route(location.hash.slice(1))
 async function playNew(l) { // add files, then play the first tune among them
   const had = new Set(all); await take(l)
@@ -372,13 +392,8 @@ $('bring').onclick = () => { wake(); $('fWeb').click() }
 $('fWeb').onchange = async e => {
   const l = [...e.target.files].map(f => [f, f.name]); e.target.value = ''; if (l.length) playNew(l)
 }
-$('clear').onclick = () => { stop(); all = []; past.length = 0; cur = null; show(null); $('sub').textContent = ''; $('info').textContent = ''; draw(); lit(); say('Playlist cleared. Your kept tunes are still saved.') }
+$('clear').onclick = () => { const wipe = () => { stop(); onAir = false; radio.halt(); listName = ''; dirty = false; all = []; past.length = 0; cur = null; show(null); $('sub').textContent = ''; $('info').textContent = ''; draw(); lit(); say('List cleared. Saved playlists are still there.') }; dirty && listName ? sure($('clear'), 'Lose changes?', wipe) : wipe() }
 $('q').oninput = draw; $('kind').onchange = draw
-$('copy').onclick = async () => {
-  if (!kept.size) return say('Nothing kept yet. Star a tune first.')
-  const txt = 'JSIAmp keepers\n' + [...kept.values()].sort((a, b) => a.path.localeCompare(b.path)).map(t => `- ${t.path}${t.title ? ` "${t.title}"` : ''}${t.secs ? ` ${mmss(t.secs)}` : ''}`).join('\n')
-  try { await navigator.clipboard.writeText(txt); say(`Copied ${kept.size} tune name${kept.size > 1 ? 's' : ''}.`) } catch { $('info').textContent = txt; say('The browser blocked copying. The list is in the tracker window: select it there.') }
-}
 // Dropping files or whole folders
 const desk = document.body
 addEventListener('dragover', e => { e.preventDefault(); desk.classList.add('over') })
@@ -395,8 +410,8 @@ addEventListener('drop', async e => {
   say('Reading...'); for (const n of ents) await walk(n, ''); await take(out.length ? out : plain)
 })
 addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT)$/.test(e.target.tagName) && e.target.type !== 'range') return
-  const k = e.key.toLowerCase(), f = { z: () => $('prev').click(), x: hitPlay, c: pause, v: () => $('stop').click(), b: () => $('next').click(), k: () => keep(cur), s: () => $('shuf').click() }[k]
+  if ($('dlg').open || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT)$/.test(e.target.tagName) && e.target.type !== 'range') return
+  const k = e.key.toLowerCase(), f = { z: () => $('prev').click(), x: hitPlay, c: pause, v: () => $('stop').click(), b: () => $('next').click(), k: () => lists.addTo(cur, onAir), s: () => $('shuf').click() }[k]
   if (f) { e.preventDefault(); f() } else if (k === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); playing ? pause() : hitPlay() }
   else if (e.target.type !== 'range' && (k === 'arrowleft' || k === 'arrowright')) seek(Math.max(0, where() + (k === 'arrowleft' ? -5 : 5)))
 })
@@ -448,8 +463,9 @@ function tracker(g, w, h) {
 let slide = 0, last = 0
 let drawn = 0
 function tick(t) {
-  requestAnimationFrame(tick); if ($('desk').hidden || t - drawn < 30) return
+  requestAnimationFrame(tick); const air = !$('radio').hidden; if ($('desk').hidden && !air || t - drawn < 30) return
   drawn = t
+  if (air) return radioFace(t)
   const at = where(), dur = cur?.secs || 0
   if (!drag) { $('time').textContent = cfg.left && dur ? '-' + mmss(dur - at) : mmss(at); $('pos').value = dur ? at / dur * 1000 : 0 }
   const nm = $('name'), over = nm.scrollWidth - nm.clientWidth
@@ -459,9 +475,27 @@ function tick(t) {
   if (!shut.has('trk')) tracker(...fit($('pat')))
 }
 
+function radioFace() {
+  const on = onAir && cur && !radio.waiting()
+  $('rtime').textContent = mmss(on ? where() : 0); $('rlen').textContent = on && cur.secs ? 'of ' + mmss(cur.secs) : ''
+  const name = on ? cur.title || cur.name : 'JSI Radio'; if ($('rname').textContent !== name) $('rname').textContent = name
+  const sub = on ? $('sub').textContent : radio.waiting() ? 'Tuning in...' : 'Pick a station'; if ($('rsub').textContent !== sub) $('rsub').textContent = sub
+  const v = fit($('rviz')), p = fit($('rpat')); if (on) { cfg.viz ? scope(v[0], v[1], v[2], '#fff') : spectrum(...v); tracker(...p) }
+}
+
+/* ---------- radio ---------- */
+const radio = radioScreen({ play: t => play(t, true), stop, probe: canPlay, idOf: f => hash(f.name + '|' + f.size), ready: wake, current: () => onAir ? cur : null })
+$('rgo').onclick = () => { wake(); if (onAir && playing && paused) return pause(); if (onAir && playing) return; if (!radio.resume() && onAir && cur) play(cur, true); else if (!onAir) radio.next(1) }
+$('rpause').onclick = () => onAir && pause(); $('rstop').onclick = () => { if (onAir) $('stop').click(); else radio.halt() }
+$('rnext').onclick = () => { wake(); radio.next(1) }; $('rprev').onclick = () => { wake(); radio.next(-1) }
+$('radd').onclick = () => onAir && lists.addTo(cur, true)
+$('rlook').onclick = () => { if (!onAir || !cur?.file) return; const t = cur, got = screen.add([[t.file, t.path]])[0]; route('files'); screen.look(got || screen.find(t.path, t.size)) }
+$('rvol').value = $('vol').value; $('rvol').oninput = () => { $('vol').value = $('rvol').value; $('vol').dispatchEvent(new Event('input')) }; $('vol').addEventListener('input', () => { $('rvol').value = $('vol').value })
+$('rviz').onclick = () => $('viz').click()
+
 /* ---------- start ---------- */
 { const f = new File([jsiTune()], 'mod.hello workbench'); all.push({ id: 'jsi-demo', demo: true, file: f, path: 'Built-in JSI test tune', name: f.name, title: 'hello workbench', kind: 'mod', size: f.size, secs: 0 }) }
 for (const e of document.querySelectorAll('.ver')) e.textContent = VERSION
 draw(); cue(all[0]); say('Open your folder, or drop it anywhere on this page. Nothing is uploaded.')
 requestAnimationFrame(tick); link()
-window.JSIAmp = { add, play, state: () => ({ mode, playing, paused, at: where(), name: cur?.name, queue: queue.length, meta }), tap: () => { an.getByteTimeDomainData(wave); return Math.max(...wave) - 128 } }
+window.JSIAmp = { add, play, radio, shelf, state: () => ({ mode, playing, paused, at: where(), name: cur?.name, queue: queue.length, meta }), tap: () => { an.getByteTimeDomainData(wave); return Math.max(...wave) - 128 } }

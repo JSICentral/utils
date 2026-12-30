@@ -146,5 +146,6 @@ export function filesScreen({ addTunes, playTune, hushTune }) {
   for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => pick(b.dataset.tab)
   $('fclear').onclick = () => { job++; items = []; open = bytes = null; draw(); clear(); $('vname').textContent = 'Viewer' }
   draw()
-  return { add, look }
+  const find = (path, size) => items.find(i => i.path === path && i.size === size)
+  return { add, look, find, saveFile }
 }
