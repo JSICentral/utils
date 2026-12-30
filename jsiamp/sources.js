@@ -70,8 +70,8 @@ export async function anthology(kind) {
   const n = spin ||= 1 + Math.random() * 3 | 0; if (Math.random() < .08) spin = 0 // stay on one disc for a while: each has a long list to fetch
   return choose(await disc(n), () => true, p => ({ page: cd + n, by: above(p).replace(/_/g, ' ') }))
 }
-// Hardcore and gabber tracker files, one folder for each musician
+// Hardcore and gabber tracker files, one folder for each musician. Whole files need the /cors/ address; ones inside a CD image use /download/
 export const hardcore = async () => choose(await once('hc', async () => {
   const r = await fetch('https://archive.org/metadata/trackerhcfiles'); if (!r.ok) throw Error('site')
-  return ((await r.json()).files || []).filter(f => TUNE.test(base(f.name))).map(f => ({ path: f.name, size: +f.size || 0, src: IA + 'trackerhcfiles/' + f.name.split('/').map(encodeURIComponent).join('/') }))
+  return ((await r.json()).files || []).filter(f => TUNE.test(base(f.name))).map(f => ({ path: f.name, size: +f.size || 0, src: 'https://archive.org/cors/trackerhcfiles/' + f.name.split('/').map(encodeURIComponent).join('/') }))
 }), () => true, p => ({ page: 'https://archive.org/details/trackerhcfiles', by: p.includes('/') ? p.split('/')[0] : '' }))

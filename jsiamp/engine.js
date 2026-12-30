@@ -11,7 +11,7 @@ export async function makeEngine(post) {
   const ctl = (k, v) => { const a = cstr(k), b = cstr(v); L._openmpt_module_ctl_set(mod, a, b); L._free(a); L._free(b) }
   const close = () => { if (mod) { L._openmpt_module_destroy(mod); L._free(lp); L._free(rp); mod = 0 } }
 
-  const named = s => /^\s*<?un(named|titled)>?\s*$/i.test(s) ? '' : s.trim()
+  const named = s => /^\s*<?un(named|titled)>?\s*$/i.test(s) || /[\0-\x1f\x7f-\x9f]/.test(s.trim()) ? '' : s.trim() // no name, or packer rubbish
   const cmds = {
     load({ id, buf, rate: r }) {
       close()

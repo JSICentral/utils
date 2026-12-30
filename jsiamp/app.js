@@ -377,7 +377,7 @@ async function take(l) {
 }
 function route(to) {
   if (!['radio', 'files', 'web', 'about'].includes(to)) to = 'player'
-  for (const [name, page, tab] of [['radio', 'radioscr', 'toRadio'], ['player', 'desk', 'toPlay'], ['files', 'fscr', 'toFiles'], ['web', 'web', 'toWeb'], ['about', 'about', 'toAbout']]) { $(page).hidden = name !== to; $(tab).setAttribute('aria-pressed', name === to) }
+  for (const [name, page, tab] of [['radio', 'radioscr', 'toRadio'], ['player', 'desk', 'toPlay'], ['files', 'fscr', 'toFiles'], ['web', 'webscr', 'toWeb'], ['about', 'aboutscr', 'toAbout']]) { $(page).hidden = name !== to; $(tab).setAttribute('aria-pressed', name === to) }
   if (location.hash !== '#' + to) history.replaceState(null, '', '#' + to)
 }
 $('toRadio').onclick = () => route('radio'); $('toPlay').onclick = () => route('player'); $('toFiles').onclick = () => route('files'); $('toWeb').onclick = () => route('web'); $('toAbout').onclick = () => route('about')

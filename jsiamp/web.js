@@ -26,6 +26,7 @@ export function direct(s) { // a tune's page or player link -> its download link
   let u; try { u = new URL(/^https?:/i.test(s) ? s : 'https://' + s) } catch { return null }
   if (/(^|\.)modarchive\.org$/i.test(u.hostname)) { const id = u.searchParams.get('moduleid') || (/^view_(by_moduleid|player)$/.test(u.searchParams.get('request') || '') && u.searchParams.get('query')) || u.search.match(/^\?(\d+)$/)?.[1]; return /^\d+$/.test(id || '') ? 'https://api.modarchive.org/downloads.php?moduleid=' + id : null }
   if (/^amp\.dascene\.net$/i.test(u.hostname)) { const id = u.pathname.match(/^\/module\/(\d+)/)?.[1]; return id ? 'https://amp.dascene.net/module/' + id : null }
+  if (/^archive\.org$/i.test(u.hostname) && /^\/download\/[^/]+\/./.test(u.pathname)) return /\.(iso|zip|rar|7z|tar)\//i.test(u.pathname) ? u.href : u.href.replace('/download/', '/cors/') // the address that other pages may fetch from
   return null
 }
 const link = (text, href, main) => { const a = document.createElement('a'); a.className = main ? 'go main' : 'go'; a.textContent = text; a.href = href; a.target = '_blank'; a.rel = 'noopener'; return a }

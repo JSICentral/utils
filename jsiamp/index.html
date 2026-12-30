@@ -245,19 +245,19 @@ input[type=range]::-moz-range-thumb{width:22px;height:16px;border-radius:0;backg
 </main>
 
 <style>
-#web:not([hidden]){flex:1;padding:10px;display:grid;gap:10px;grid-template-columns:minmax(0,1fr);align-content:start;width:100%;max-width:1100px;margin:0 auto}
-#web .in{padding:12px;display:grid;gap:12px}#web p{margin:0;line-height:1.45}
-#web input{background:#fff;border:2px solid;border-color:#000 #fff #fff #000;padding:0 10px;min-height:48px;width:100%;font-size:18px}
-#web label{display:grid;gap:6px}
+#webscr:not([hidden]){flex:1;padding:10px;display:grid;gap:10px;grid-template-columns:minmax(0,1fr);align-content:start;width:100%;max-width:1100px;margin:0 auto}
+#webscr .in{padding:12px;display:grid;gap:12px}#webscr p{margin:0;line-height:1.45}
+#webscr input{background:#fff;border:2px solid;border-color:#000 #fff #fff #000;padding:0 10px;min-height:48px;width:100%;font-size:18px}
+#webscr label{display:grid;gap:6px}
 #sites{display:grid;gap:10px}
 #sites article{background:var(--lcd);color:#e4edff;border:2px solid;border-color:#000 #fff #fff #000;padding:12px;display:grid;gap:10px;grid-template-rows:auto 1fr auto}
 #sites h3{margin:0;font:inherit;font-size:20px;color:#ffb35c}#sites div{display:flex;flex-wrap:wrap;gap:6px}
 .go{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;background:var(--face);color:#000;text-decoration:none;border:2px solid;border-color:var(--lit) var(--ink) var(--ink) var(--lit)}
 .go.main,#bring{background:var(--title)}#bring{min-height:48px;padding:0 16px;justify-self:start}
-#web .in p:empty{display:none}#sites button{min-height:44px;color:#000}#web .pair{display:grid;gap:10px}#wlout{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#wlout .now{background:var(--title);min-height:44px}#wlout .note{flex-basis:100%}#wlout .note:empty{display:none}
-@media(min-width:760px){#sites{grid-template-columns:repeat(2,minmax(0,1fr))}#web .pair{grid-template-columns:1fr 1fr}}@media(min-width:1000px){#sites{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#webscr .in p:empty{display:none}#sites button{min-height:44px;color:#000}#webscr .pair{display:grid;gap:10px}#wlout{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#wlout .now{background:var(--title);min-height:44px}#wlout .note{flex-basis:100%}#wlout .note:empty{display:none}
+@media(min-width:760px){#sites{grid-template-columns:repeat(2,minmax(0,1fr))}#webscr .pair{grid-template-columns:1fr 1fr}}@media(min-width:1000px){#sites{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
-<main id="web" hidden>
+<main id="webscr" hidden>
 <section class="win" aria-label="Find tunes on the web">
  <header><h2>Find tunes on the web</h2></header>
  <div class="in">
@@ -278,16 +278,16 @@ input[type=range]::-moz-range-thumb{width:22px;height:16px;border-radius:0;backg
 </main>
 
 <style>
-#about:not([hidden]){flex:1;padding:10px;display:grid;gap:10px;grid-template-columns:minmax(0,1fr);align-content:start;width:100%;max-width:1100px;margin:0 auto}
-#about .in{padding:14px;display:grid;gap:12px;align-content:start}#about p{margin:0;line-height:1.45}
+#aboutscr:not([hidden]){flex:1;padding:10px;display:grid;gap:10px;grid-template-columns:minmax(0,1fr);align-content:start;width:100%;max-width:1100px;margin:0 auto}
+#aboutscr .in{padding:14px;display:grid;gap:12px;align-content:start}#aboutscr p{margin:0;line-height:1.45}
 #hero{padding:22px 14px 18px;text-align:center;display:grid;gap:8px}
 #hero b{font-weight:400;font-size:clamp(72px,18vw,132px);line-height:.95;background:linear-gradient(#ff2a00,#ff8a00 28%,#ffe08a 48%,#fff 52%,#8fd0ff 58%,#2a5fd0);-webkit-background-clip:text;background-clip:text;color:transparent}
 #hero p{color:#e4edff}#hero p+p{color:#ffb35c}
-#about dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:0;line-height:1.35}#about dt{color:#003a7a}#about dd{margin:0}
-#about .links{display:flex;flex-wrap:wrap;gap:6px}#about p a,#about dl a{color:#003a7a}
-@media(min-width:760px){#about .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}}#about .pair{display:grid;gap:10px}
+#aboutscr dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:0;line-height:1.35}#aboutscr dt{color:#003a7a}#aboutscr dd{margin:0}
+#aboutscr .links{display:flex;flex-wrap:wrap;gap:6px}#aboutscr p a,#aboutscr dl a{color:#003a7a}
+@media(min-width:760px){#aboutscr .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}}#aboutscr .pair{display:grid;gap:10px}
 </style>
-<main id="about" hidden>
+<main id="aboutscr" hidden>
 <section class="win" aria-label="About JSIAmp">
  <header><h2>About JSIAmp</h2></header>
  <div class="in">
@@ -336,7 +336,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:16px;border-radius:0;backg
 <script>
 // Change the version here with every release. On GitHub Pages it is added to each file's address, so a browser never
 // mixes a new page with old code it saved earlier.
-const JSIAMP = '1.4', FRESH = location.hostname.endsWith('github.io') || location.hash === '#fresh' ? '?v=' + JSIAMP : ''
+const JSIAMP = '1.4.1', FRESH = location.hostname.endsWith('github.io') || location.hash === '#fresh' ? '?v=' + JSIAMP : ''
 if (FRESH) {
   const map = document.createElement('script'); map.type = 'importmap'
   map.textContent = JSON.stringify({ imports: Object.fromEntries(['decode', 'engine', 'files', 'formats', 'lists', 'radio', 'samples', 'sources', 'trackers', 'tune', 'web'].map(f => ['./' + f + '.js', './' + f + '.js' + FRESH])) })
