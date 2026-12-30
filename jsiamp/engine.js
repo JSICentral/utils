@@ -11,6 +11,7 @@ export async function makeEngine(post) {
   const ctl = (k, v) => { const a = cstr(k), b = cstr(v); L._openmpt_module_ctl_set(mod, a, b); L._free(a); L._free(b) }
   const close = () => { if (mod) { L._openmpt_module_destroy(mod); L._free(lp); L._free(rp); mod = 0 } }
 
+  const named = s => /^\s*<?un(named|titled)>?\s*$/i.test(s) ? '' : s.trim()
   const cmds = {
     load({ id, buf, rate: r }) {
       close()
@@ -31,7 +32,7 @@ export async function makeEngine(post) {
       const names = (n, f) => Array.from({ length: Math.min(n, 256) }, (_, i) => str(f(mod, i)))
       const smp = names(L._openmpt_module_get_num_samples(mod), L._openmpt_module_get_sample_name)
       const ins = names(L._openmpt_module_get_num_instruments(mod), L._openmpt_module_get_instrument_name)
-      post({ cmd: 'meta', id, type, chans, title: meta('title').trim(), artist: meta('artist').trim(),
+      post({ cmd: 'meta', id, type, chans, title: named(meta('title')), artist: meta('artist').trim(),
         tracker: meta('tracker'), typeLong: meta('type_long'), message: meta('message_raw'),
         orders: L._openmpt_module_get_num_orders(mod), dur: L._openmpt_module_get_duration_seconds(mod),
         smp: ins.some(s => s.trim()) && !smp.some(s => s.trim()) ? ins : smp })
@@ -40,7 +41,7 @@ export async function makeEngine(post) {
       const u = new Uint8Array(buf), p = L._malloc(u.length); L.HEAPU8.set(u, p)
       const m = L._openmpt_module_create_from_memory(p, u.length, 0, 0, 0); L._free(p)
       const dur = m ? L._openmpt_module_get_duration_seconds(m) : 0, get = k => { const p = cstr(k), s = str(L._openmpt_module_get_metadata(m, p)); L._free(p); return s.trim() }
-      const info = dur > 0 ? { dur, title: get('title'), artist: get('artist'), type: get('type') } : null; if (m) L._openmpt_module_destroy(m)
+      const info = dur > 0 ? { dur, title: named(get('title')), artist: get('artist'), type: get('type') } : null; if (m) L._openmpt_module_destroy(m)
       post({ cmd: 'probed', id, info })
     },
     seek({ t }) { if (mod) L._openmpt_module_set_position_seconds(mod, t) },

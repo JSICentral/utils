@@ -43,7 +43,7 @@ body.over{outline:6px dashed var(--hot);outline-offset:-8px}
 </style>
 <div id="bar"><h1>JSIAmp <span class="ver"></span></h1><nav><button id="toRadio" aria-pressed="false">Radio</button><button id="toPlay" aria-pressed="true">Player</button><button id="toFiles" aria-pressed="false">Files</button><button id="toWeb" aria-pressed="false">Web</button><button id="toAbout" aria-pressed="false">About</button></nav></div>
 <style>
-#radio:not([hidden]){flex:1;display:grid;gap:10px;padding:10px;grid-template-columns:minmax(0,1fr);align-content:start}
+#radioscr:not([hidden]){flex:1;display:grid;gap:10px;padding:10px;grid-template-columns:minmax(0,1fr);align-content:start}
 #ron:not([hidden]){display:contents}
 #air .in{padding:10px;display:grid;gap:10px;align-content:start}
 #rface{display:grid;grid-template-columns:132px minmax(0,1fr);gap:4px 12px;padding:8px 10px;align-items:center}
@@ -52,7 +52,7 @@ body.over{outline:6px dashed var(--hot);outline-offset:-8px}
 #rvolb{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center}
 #rviz{width:100%;height:60px;display:block;cursor:pointer}
 #rfacts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0}#rfacts:empty{display:none}#rfacts dt{color:#333}#rfacts dd{margin:0;overflow-wrap:anywhere}
-#rlinks{display:flex;flex-wrap:wrap;gap:6px}#rlinks button{min-height:44px}#radio p{margin:0;line-height:1.4}
+#rlinks{display:flex;flex-wrap:wrap;gap:6px}#rlinks button{min-height:44px}#radioscr p{margin:0;line-height:1.4}
 #stations{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px;padding:10px}
 #stations button{text-align:left;padding:7px 10px;white-space:normal;min-height:58px;line-height:1.2}#stations span{display:block;font-size:14px;color:#333;margin-top:2px}#stations [aria-pressed=true] span{color:#000}
 #rmsg{padding:0 10px 10px}#rmsg:empty{display:none}
@@ -60,10 +60,10 @@ body.over{outline:6px dashed var(--hot);outline-offset:-8px}
 #rq li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}#rq button{background:none;border:0;min-height:40px;text-align:left;overflow:hidden;text-overflow:ellipsis;padding:0 8px}#rq span{color:#a9c4f0;font-size:15px;padding-right:10px}#rq .none{display:block;padding:14px 12px;color:#cfe0ff}
 #rtrk .in{padding:8px;flex:1;display:flex}#rpatb{position:relative;flex:1;min-height:230px}#rpat{position:absolute;inset:0;width:100%;height:100%;display:block}
 #roff{max-width:640px;margin:0 auto;width:100%}#roff .in{padding:14px;display:grid;gap:12px;justify-items:start}
-@media(min-width:800px){#radio:not([hidden]){grid-template:"air sta" auto "air que" minmax(230px,1fr) "trk trk" minmax(240px,1fr)/minmax(330px,430px) minmax(0,1fr);align-content:stretch}#air{grid-area:air}#sta{grid-area:sta}#que{grid-area:que}#rtrk{grid-area:trk}#roff{grid-column:1/-1}}
+@media(min-width:800px){#radioscr:not([hidden]){grid-template:"air sta" auto "air que" minmax(230px,1fr) "trk trk" minmax(240px,1fr)/minmax(330px,430px) minmax(0,1fr);align-content:stretch}#air{grid-area:air}#sta{grid-area:sta}#que{grid-area:que}#rtrk{grid-area:trk}#roff{grid-column:1/-1}}
 @media(max-width:799px){#stations{grid-template-columns:repeat(2,minmax(0,1fr))}#rq{flex:none;height:300px}}
 </style>
-<main id="radio" hidden>
+<main id="radioscr" hidden>
 <div id="ron">
 <section class="win" id="air" aria-label="On air">
  <header><h2>JSI Radio</h2></header>
@@ -330,7 +330,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:16px;border-radius:0;backg
 <script>
 // Change the version here with every release. On GitHub Pages it is added to each file's address, so a browser never
 // mixes a new page with old code it saved earlier.
-const JSIAMP = '1.3', FRESH = location.hostname.endsWith('github.io') || location.hash === '#fresh' ? '?v=' + JSIAMP : ''
+const JSIAMP = '1.3.1', FRESH = location.hostname.endsWith('github.io') || location.hash === '#fresh' ? '?v=' + JSIAMP : ''
 if (FRESH) {
   const map = document.createElement('script'); map.type = 'importmap'
   map.textContent = JSON.stringify({ imports: Object.fromEntries(['decode', 'engine', 'files', 'formats', 'lists', 'radio', 'samples', 'trackers', 'tune', 'web'].map(f => ['./' + f + '.js', './' + f + '.js' + FRESH])) })

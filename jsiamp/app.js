@@ -376,7 +376,7 @@ async function take(l) {
 }
 function route(to) {
   if (!['radio', 'files', 'web', 'about'].includes(to)) to = 'player'
-  for (const [name, page, tab] of [['radio', 'radio', 'toRadio'], ['player', 'desk', 'toPlay'], ['files', 'fscr', 'toFiles'], ['web', 'web', 'toWeb'], ['about', 'about', 'toAbout']]) { $(page).hidden = name !== to; $(tab).setAttribute('aria-pressed', name === to) }
+  for (const [name, page, tab] of [['radio', 'radioscr', 'toRadio'], ['player', 'desk', 'toPlay'], ['files', 'fscr', 'toFiles'], ['web', 'web', 'toWeb'], ['about', 'about', 'toAbout']]) { $(page).hidden = name !== to; $(tab).setAttribute('aria-pressed', name === to) }
   if (location.hash !== '#' + to) history.replaceState(null, '', '#' + to)
 }
 $('toRadio').onclick = () => route('radio'); $('toPlay').onclick = () => route('player'); $('toFiles').onclick = () => route('files'); $('toWeb').onclick = () => route('web'); $('toAbout').onclick = () => route('about')
@@ -463,7 +463,7 @@ function tracker(g, w, h) {
 let slide = 0, last = 0
 let drawn = 0
 function tick(t) {
-  requestAnimationFrame(tick); const air = !$('radio').hidden; if ($('desk').hidden && !air || t - drawn < 30) return
+  requestAnimationFrame(tick); const air = !$('radioscr').hidden; if ($('desk').hidden && !air || t - drawn < 30) return
   drawn = t
   if (air) return radioFace(t)
   const at = where(), dur = cur?.secs || 0
