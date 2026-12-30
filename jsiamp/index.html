@@ -312,7 +312,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:16px;border-radius:0;backg
 <section class="win" aria-label="The mod archives">
  <header><h2>The mod archives</h2></header>
  <div class="in"><p>Every tune on JSI Radio and the Web screen comes from people who have spent years saving this music. Please visit them, and support them if you can.</p>
- <dl id="arch"><dt><a href="https://modarchive.org/" target="_blank" rel="noopener">The Mod Archive</a></dt><dd>Mods of every kind since 1996</dd><dt><a href="https://amp.dascene.net/" target="_blank" rel="noopener">Amiga Music Preservation</a></dt><dd>Amiga music and who made it</dd><dt><a href="https://modland.com/" target="_blank" rel="noopener">Modland</a></dt><dd>Huge collection run by Coma (Daniel Johansson)</dd><dt><a href="https://archive.org/details/cdrom-amiga-mods-anthology-1" target="_blank" rel="noopener">Internet Archive</a></dt><dd>Hosts the Mods Anthology CDs, put together by Gryzor, and the <a href="https://archive.org/details/trackerhcfiles" target="_blank" rel="noopener">hardcore collection</a></dd><dt><a href="https://aminet.net/" target="_blank" rel="noopener">Aminet</a></dt><dd>Our tunes come from its 1995 <a href="https://archive.org/details/aminet-set-1" target="_blank" rel="noopener">Aminet Set 1</a> CDs</dd></dl>
+ <dl id="arch"><dt><a href="https://modarchive.org/" target="_blank" rel="noopener">The Mod Archive</a></dt><dd>Mods of every kind since 1996</dd><dt><a href="https://amp.dascene.net/" target="_blank" rel="noopener">Amiga Music Preservation</a></dt><dd>Amiga music and who made it</dd><dt><a href="https://modland.com/" target="_blank" rel="noopener">Modland</a></dt><dd>Huge collection run by Coma (Daniel Johansson)</dd><dt><a href="https://archive.org/details/cdrom-amiga-mods-anthology-1" target="_blank" rel="noopener">Internet Archive</a></dt><dd>Hosts the Mods Anthology CDs, put together by Gryzor, and the <a href="https://archive.org/details/trackerhcfiles" target="_blank" rel="noopener">hardcore collection</a></dd><dt><a href="https://aminet.net/" target="_blank" rel="noopener">Aminet</a></dt><dd>Our tunes come from the <a href="https://archive.org/search?query=aminet%20set" target="_blank" rel="noopener">Aminet Set</a> CDs, 1995 to 2000</dd></dl>
  <p>Also linked: <a href="https://files.scene.org/" target="_blank" rel="noopener">scene.org</a>, <a href="https://www.exotica.org.uk/" target="_blank" rel="noopener">ExoticA</a> and <a href="https://www.modules.pl/" target="_blank" rel="noopener">modules.pl</a>. None of them are connected with JSI. The tunes belong to the people who wrote them.</p></div>
 </section>
 <section class="win" aria-label="Thanks">
@@ -336,7 +336,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:16px;border-radius:0;backg
 <script>
 // Change the version here with every release. On GitHub Pages it is added to each file's address, so a browser never
 // mixes a new page with old code it saved earlier.
-const JSIAMP = '1.5', FRESH = location.hostname.endsWith('github.io') || location.hash === '#fresh' ? '?v=' + JSIAMP : ''
+const JSIAMP = '1.5.1', FRESH = location.hostname.endsWith('github.io') || location.hash === '#fresh' ? '?v=' + JSIAMP : ''
 if (FRESH) {
   const map = document.createElement('script'); map.type = 'importmap'
   map.textContent = JSON.stringify({ imports: Object.fromEntries(['decode', 'engine', 'files', 'formats', 'lha', 'lists', 'radio', 'samples', 'sources', 'trackers', 'tune', 'web'].map(f => ['./' + f + '.js', './' + f + '.js' + FRESH])) })

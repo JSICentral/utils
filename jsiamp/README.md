@@ -44,7 +44,7 @@ JSI Radio and the Web screen only exist because of the people who have saved thi
 - [Amiga Music Preservation](https://amp.dascene.net/) (AMP)
 - [Modland](https://modland.com/), run by Coma (Daniel Johansson)
 - The [Internet Archive](https://archive.org/), for the [Mods Anthology](https://archive.org/details/cdrom-amiga-mods-anthology-1) CDs, put together by Gryzor, and the [hardcore tracker collection](https://archive.org/details/trackerhcfiles)
-- [Aminet](https://aminet.net/), started by Urban Müller and fellow students. Our tunes come from the [Aminet Set 1](https://archive.org/details/aminet-set-1) CDs at the Internet Archive
+- [Aminet](https://aminet.net/), started by Urban Müller and fellow students. Our tunes come from the [Aminet Set](https://archive.org/search?query=aminet%20set) CDs, 1995 to 2000, at the Internet Archive
 - Also linked: [scene.org](https://files.scene.org/), [ExoticA](https://www.exotica.org.uk/) and [modules.pl](https://www.modules.pl/)
 
 None of them are connected with JSI. The tunes belong to the people who wrote them. Radio fetches one tune at a time, with a pause between, to go easy on their servers.

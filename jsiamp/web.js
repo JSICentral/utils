@@ -17,7 +17,7 @@ const SITES = [
     ['Search', s => 'https://archive.org/search?query=' + q(s ? s + ' (mod OR tracker OR amiga)' : 'amiga mods')], ['Mods Anthology', () => 'https://archive.org/details/cdrom-amiga-mods-anthology-1']] },
   { name: 'scene.org', about: 'The big demo scene archive: party entries, music disks and groups. Many are zips, which the Files screen opens.', links: [
     ['Search', s => s ? 'https://files.scene.org/search/?q=' + q(s) : 'https://files.scene.org/browse/music/'], ['Music', () => 'https://files.scene.org/browse/music/']] },
-  { name: 'Aminet', luck: aminet, about: CAN_FETCH ? 'The Amiga software archive, with thousands of mods sorted by style. Download one and drop it here, with no unpacking. Surprise me picks from a 1995 Aminet CD.' : 'The Amiga software archive, with thousands of mods sorted by style. Download one and drop it here, with no unpacking.', links: [
+  { name: 'Aminet', luck: aminet, about: CAN_FETCH ? 'The Amiga software archive, with thousands of mods sorted by style. Download one and drop it here, with no unpacking. Surprise me picks from the 1990s Aminet CDs.' : 'The Amiga software archive, with thousands of mods sorted by style. Download one and drop it here, with no unpacking.', links: [
     ['Search', s => s ? 'https://aminet.net/search?query=' + q(s) : 'https://aminet.net/search'], ['Mods by style', () => 'https://aminet.net/tree?path=mods']] },
   { name: 'ExoticA', about: 'Home of UnExoticA, music from Amiga games and demos. They come as LHA files, which JSIAmp opens.', links: [
     ['Game music', () => 'https://www.exotica.org.uk/wiki/UnExoticA'], ['Modland guide', () => 'https://www.exotica.org.uk/wiki/Modland']] },

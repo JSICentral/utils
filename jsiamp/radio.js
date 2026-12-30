@@ -19,7 +19,7 @@ const STATIONS = [
   ['Mods Anthology', 'The classic 1996 Amiga CDs', () => anthology()],
   ['Techno and dance', 'From the Mods Anthology CDs', () => anthology('D-Techno')],
   ['Party compos', 'Demo party competition entries', () => anthology('Compos')],
-  ['Aminet', 'From the 1995 Aminet Set CDs', aminet],
+  ['Aminet', 'From the Aminet Set CDs, 1995 to 2000', aminet],
   ['Hardcore', 'Gabber: loud, fast and rude', hardcore],
   ['MED corner', 'Made with OctaMED', () => modland({ kinds: [MED, MED, MED0] })],
   ['New in', 'The latest additions to Modland', () => modland({ kinds: MODS, fresh: true })]

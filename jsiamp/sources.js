@@ -75,13 +75,21 @@ export const hardcore = async () => choose(await once('hc', async () => {
   const r = await fetch('https://archive.org/metadata/trackerhcfiles'); if (!r.ok) throw Error('site')
   return ((await r.json()).files || []).filter(f => TUNE.test(base(f.name))).map(f => ({ path: f.name, size: +f.size || 0, src: 'https://archive.org/cors/trackerhcfiles/' + f.name.split('/').map(encodeURIComponent).join('/') }))
 }), () => true, p => ({ page: 'https://archive.org/details/trackerhcfiles', by: p.includes('/') ? p.split('/')[0] : '' }))
-// Aminet itself doesn't let other pages fetch its files, but the Internet Archive has the Aminet Set 1 CDs from January 1995.
-// The mods are on the fourth disc, one LHA archive each, in a folder for each style.
-export const aminet = async () => choose(await once('aminet', async () => {
-  const r = await fetch(`${IA}aminet-set-1/${encodeURIComponent('Aminet Set 1 (1995)(GTI - Schatztruhe)(Disc 4 of 4)[!][Jan 1995][15122401].iso')}/`); if (!r.ok) throw Error('site')
+// Aminet itself doesn't let other pages fetch its files, but the Internet Archive has most of the Aminet Set CDs, 1995 to 2000.
+// The mods are on the fourth disc of each, one LHA archive each. (Set 5 is missing that disc, and Set 6 isn't there.)
+const SETS = [[1, '(1995)(GTI - Schatztruhe)', '[!][Jan 1995][15122401]'], [2, '(1995)(GTI - Schatztruhe)', '[!][Nov 1995]'], [3, '(1996)(GTI - Schatztruhe)', '[!][July 1996]'], [4, '(1997)(GTI - Schatztruhe)', '[!][Jan 1997]'], [7, '(1998)(GTI - Schatztruhe)', '[!][Oct 1998]'], [8, '(1999)(Schatztruhe)', '[!][July 1999]'], [9, '(2000)(Schatztruhe)', '[!][March 2000]']].sort(() => Math.random() - .5)
+const setList = ([n, who, when]) => once('aminet' + n, async () => {
+  const r = await fetch(`${IA}aminet-set-${n}/${encodeURIComponent(`Aminet Set ${n} ${who}(Disc 4 of 4)${when}.iso`)}/`, { signal: AbortSignal.timeout(45000) }); if (!r.ok) throw Error('site')
   const out = [], doc = new DOMParser().parseFromString(await r.text(), 'text/html')
-  for (const a of doc.querySelectorAll('td a[href*="Aminet%2Fmods%2F"]')) {
-    const path = a.textContent.trim(), td = a.closest('tr').querySelectorAll('td'); if (/\.(lha|lzh)$/i.test(path)) out.push({ path, size: +td[td.length - 1].textContent || 0, src: new URL(a.getAttribute('href'), 'https://archive.org/').href })
+  for (const a of doc.querySelectorAll('td a[href]')) {
+    const path = a.textContent.trim(); if (!/(^|\/)mods\/.*\.(lha|lzh)$/i.test(path)) continue
+    const td = a.closest('tr').querySelectorAll('td'); out.push({ path, size: +td[td.length - 1].textContent || 0, src: new URL(a.getAttribute('href'), 'https://archive.org/').href })
   }
   return out
-}), () => true, () => ({ page: 'https://archive.org/details/aminet-set-1', from: 'Aminet Set 1, Internet Archive' }))
+})
+let turn = 0
+export async function aminet() { // three tunes from one set, then on to the next, so each long list is only fetched when it's needed
+  const s = SETS[Math.floor(turn++ / 3) % SETS.length]
+  try { const t = choose(await setList(s), () => true, () => ({ page: 'https://archive.org/details/aminet-set-' + s[0], from: `Aminet Set ${s[0]}, Internet Archive` })); if (t) return t } catch (e) { turn = Math.ceil(turn / 3) * 3; throw e }
+  turn = Math.ceil(turn / 3) * 3; return null
+}
