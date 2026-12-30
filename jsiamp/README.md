@@ -8,7 +8,7 @@ A music player for your old Amiga tunes, inspired by [AmigaAMP](https://www.amig
 
 - **Player:** mods (ProTracker, MED, XM, S3M, IT and more), wavs, mp3s and Amiga IFF samples. It finds mods inside LHA and zip archives, so there's no need to unpack them. It has playlists, a spectrum display, an equaliser and a tracker view that scrolls with the tune.
 - **Playlists:** put tunes in order, then save, load or delete lists. They're kept in your browser with a copy of each tune. Save as a file makes a zip, with a normal `.m3u` inside, to share or move to another computer.
-- **JSI Radio:** pick a station and it plays an endless mix, fetched one tune at a time from the archives. It shows where each tune came from and can add it to a playlist.
+- **JSI Radio:** pick a station and it plays an endless mix, fetched one tune at a time from the archives. It shows where each tune came from and can add it to a playlist. By our estimate there are over 300,000 tunes across the archives, counting ones that are in more than one.
 - **Files:** shows what's inside zips, disk images, Workbench `.info` icons, WHDLoad slaves and text files. It unpacks LHA archives too.
 - **Extract samples:** saves the samples from MOD, S3M, XM and IT tunes as WAVs, in a zip.
 - **Export to MP3:** turns a mod into an MP3.
@@ -29,6 +29,7 @@ Keys: Z previous, X play, C pause, V stop, B next, K add to a playlist, S shuffl
 - `mp3worker.js`: makes MP3s.
 - `web.js`: the Web screen.
 - `radio.js`: JSI Radio and its stations.
+- `dj.js` and `dj/`: the JSI DJ photos. They are personal photos, not covered by the MIT licence, so please don't reuse them.
 - `sources.js`: where Radio and Surprise me find tunes.
 - `lists.js`: saved playlists.
 - `formats.js`: works out what a file is, and converts IFF samples.

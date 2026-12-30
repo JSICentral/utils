@@ -10,4 +10,4 @@ JSIAmp finds its tunes thanks to [The Mod Archive](https://modarchive.org/), [Am
 
 Our demos are at [JSICentral/demos](https://github.com/JSICentral/demos) and our games at [JSICentral/games](https://github.com/JSICentral/games).
 
-The code is under the [MIT licence](LICENSE), except for the third-party parts listed in each tool's folder.
+The code is under the [MIT licence](LICENSE), except for the third-party parts listed in each tool's folder and the photos of JSI members, which are not for reuse.
