@@ -494,6 +494,7 @@ function tick(t) {
 function radioFace() {
   const on = onAir && cur && !radio.waiting()
   $('rtime').textContent = mmss(on ? where() : 0); $('rlen').textContent = on && cur.secs ? 'of ' + mmss(cur.secs) : ''
+  $('rface').classList.toggle('idle', !on)
   const name = on ? cur.title || cur.name : 'JSI Radio'; if ($('rname').textContent !== name) $('rname').textContent = name
   const sub = on ? $('sub').textContent : radio.waiting() ? 'Tuning in...' : 'Pick a station'; if ($('rsub').textContent !== sub) $('rsub').textContent = sub
   const v = fit($('rviz')), p = fit($('rpat')); if (on) { cfg.viz ? scope(v[0], v[1], v[2], '#fff') : spectrum(...v); tracker(...p) }

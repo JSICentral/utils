@@ -47,6 +47,7 @@ body.over{outline:6px dashed var(--hot);outline-offset:-8px}
 #ron:not([hidden]){display:contents}
 #air .in{padding:10px;display:grid;gap:10px;align-content:start}
 #rface{display:grid;grid-template-columns:132px minmax(0,1fr);gap:4px 12px;padding:8px 10px;align-items:center}
+#rlogo{display:none}#rface.idle>*{display:none}#rface.idle{justify-items:center;grid-template-columns:1fr;gap:2px;padding:4px 10px 6px}#rface.idle #rlogo{display:block;width:auto;height:99px;max-width:100%;object-fit:contain}#rface.idle #rsub{display:block}
 #rtime{font-size:44px;line-height:1}#rlen{display:block;font-size:15px;color:#a9c4f0;min-height:19px}
 #rname{grid-column:1/-1;font-size:18px;color:#ffb35c;min-height:24px;overflow-wrap:anywhere}#rsub{grid-column:1/-1;font-size:15px;color:#a9c4f0;min-height:19px}
 #rvolb{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center}
@@ -70,7 +71,7 @@ body.over{outline:6px dashed var(--hot);outline-offset:-8px}
 <section class="win" id="air" aria-label="On air">
  <header><h2>JSI Radio</h2></header>
  <div class="in">
-  <div id="rface" class="well lcd"><div><span id="rtime">0:00</span><span id="rlen"></span></div><canvas id="rviz" role="img" aria-label="Spectrum analyser. Click to change the display."></canvas><div id="rname">JSI Radio</div><div id="rsub">Pick a station</div></div>
+  <div id="rface" class="well lcd idle"><img id="rlogo" src="dj/logo.webp" alt="" width="1000" height="525"><div><span id="rtime">0:00</span><span id="rlen"></span></div><canvas id="rviz" role="img" aria-label="Spectrum analyser. Click to change the display."></canvas><div id="rname">JSI Radio</div><div id="rsub">Pick a station</div></div>
   <div class="keys">
    <button id="rprev" aria-label="Previous tune" title="Previous (Z)"><svg viewBox="0 0 22 18"><path d="M1 1h3v16H1zM12 1v16L4 9zM21 1v16l-8-8z"/></svg></button>
    <button id="rgo" aria-label="Play" title="Play (X)"><svg viewBox="0 0 22 18"><path d="M5 1l13 8-13 8z"/></svg></button>
@@ -339,7 +340,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:16px;border-radius:0;backg
 <script>
 // Change the version here with every release. On GitHub Pages it is added to each file's address, so a browser never
 // mixes a new page with old code it saved earlier.
-const JSIAMP = '1.7', FRESH = location.hostname.endsWith('github.io') || location.hash === '#fresh' ? '?v=' + JSIAMP : ''
+const JSIAMP = '1.7.1', FRESH = location.hostname.endsWith('github.io') || location.hash === '#fresh' ? '?v=' + JSIAMP : ''
 if (FRESH) {
   const map = document.createElement('script'); map.type = 'importmap'
   map.textContent = JSON.stringify({ imports: Object.fromEntries(['decode', 'dj', 'engine', 'files', 'formats', 'lha', 'lists', 'radio', 'samples', 'sources', 'trackers', 'tune', 'web'].map(f => ['./' + f + '.js', './' + f + '.js' + FRESH])) })
