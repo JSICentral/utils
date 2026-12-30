@@ -36,7 +36,7 @@ export async function fetchTune(at, probe, idOf) {
 const mmss = s => `${s / 60 | 0}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 export function radioScreen({ play, stop, probe, idOf, ready, current }) {
   if (!CAN_FETCH) { $('roff').hidden = false; $('ron').hidden = true; return { halt() {}, next() {}, draw() {}, waiting: () => false, resume() { return false } } }
-  const dj = decks()
+  const dj = decks(() => draw())
   let station = null, queue = [], past = [], on = false, job = 0, waiting = false, now = null, fails = 0
   const say = t => { $('rmsg').textContent = t }
   const tabs = STATIONS.map((s, k) => { const b = document.createElement('button'), i = document.createElement('span'); b.textContent = s[0]; i.textContent = s[1]; b.append(i); b.onclick = () => { ready(); tune(k) }; b.setAttribute('aria-pressed', false); $('stations').append(b); return b })
@@ -75,7 +75,7 @@ export function radioScreen({ play, stop, probe, idOf, ready, current }) {
     const t = waiting ? null : current(), dl = $('rfacts'), row = (k, v) => { if (!v) return; const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; dl.append(a, b) }
     dl.replaceChildren(); $('rlinks').hidden = !t; $('rdjs').hidden = !!t
     if (!t) return
-    row('DJ', dj.who()); dl.lastChild.id = 'rdjn'; row('From', t.from || t.site); row('File', t.made || /^tune \d+\.mod$/.test(t.name) ? '' : t.name); row('By', t.by); row('Party', t.party); row('Tune number', t.num ? String(t.num) : ''); row('Size', `${Math.max(1, Math.round(t.size / 1024))} KB`)
+    row('DJ', dj.who()); row('From', t.from || t.site); row('File', t.made || /^tune \d+\.mod$/.test(t.name) ? '' : t.name); row('By', t.by); row('Party', t.party); row('Tune number', t.num ? String(t.num) : ''); row('Size', `${Math.max(1, Math.round(t.size / 1024))} KB`)
     $('rpage').hidden = !t.page; if (t.page) $('rpage').href = t.page; $('rpage').textContent = t.site === 'Modland' ? 'Their folder' : t.site === 'Internet Archive' ? 'Its collection' : 'Its page'; $('rget').href = t.src
   }
   draw()

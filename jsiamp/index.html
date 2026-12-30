@@ -53,7 +53,7 @@ body.over{outline:6px dashed var(--hot);outline-offset:-8px}
 #rviz{width:100%;height:60px;display:block;cursor:pointer}
 #rfacts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0}#rfacts:empty{display:none}#rfacts dt{color:#333}#rfacts dd{margin:0;overflow-wrap:anywhere}
 #rdeck{display:flex;gap:12px;align-items:flex-start}#rdeck>div{flex:1;min-width:0}#dj{padding:0;width:108px;height:108px;flex:none;background:#000;border:2px solid;border-color:#000 #fff #fff #000;cursor:pointer}#djs{display:block;width:104px;height:104px;object-fit:cover}#radioscr #rmany{padding:10px 10px 0}#rmany b{font-weight:400;background:var(--ink,#000018);color:#ffb35c;padding:1px 6px}
-#djw{padding:0;color:#000;width:max-content;max-width:calc(100vw - 20px);max-height:calc(100dvh - 20px)}#djw:not([open]){display:none}#djw::backdrop{background:#000a}#djw>div{padding:10px;display:grid;gap:10px;justify-items:center}#djl{display:block;max-width:min(640px,100%);max-height:calc(100dvh - 150px);background:#000}#djw>div button{min-height:44px}
+#djw{padding:0;color:#000;width:min(664px,calc(100vw - 20px));max-height:calc(100dvh - 20px)}#djw:not([open]){display:none}#djw::backdrop{background:#000a}#djw>div{padding:10px;display:grid;gap:10px;justify-items:center}#djl{display:block;max-width:min(640px,100%);max-height:calc(100dvh - 190px);background:#000}#djw>div button{min-height:44px}#djq{margin:0;width:100%;padding:8px 10px;color:#ffb35c;font-size:18px;line-height:1.3;text-align:center;min-height:42px}
 #rlinks{display:flex;flex-wrap:wrap;gap:6px}#rlinks button{min-height:44px}#radioscr p{margin:0;line-height:1.4}
 #stations{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px;padding:10px}
 #stations button{text-align:left;padding:7px 10px;white-space:normal;min-height:58px;line-height:1.2}#stations span{display:block;font-size:14px;color:#333;margin-top:2px}#stations [aria-pressed=true] span{color:#000}
@@ -80,7 +80,7 @@ body.over{outline:6px dashed var(--hot);outline-offset:-8px}
    <button id="radd" aria-label="Add this tune to a playlist" title="Add to a playlist (K)"><svg viewBox="0 0 22 18"><path d="M9 2h4v5h5v4h-5v5H9v-5H4V7h5z"/></svg></button>
   </div>
   <label id="rvolb">Volume <input type="range" id="rvol" min="0" max="100"></label>
-  <div id="rdeck"><button id="dj" aria-label="See a bigger photo of the DJ" title="On the decks" hidden><img id="djs" alt="One of JSI at the decks, in black and white" width="104" height="104"></button><div><p id="rdjs"></p><dl id="rfacts"></dl></div></div>
+  <div id="rdeck"><button id="dj" aria-label="See a bigger picture" title="On the decks" hidden><img id="djs" alt="One of JSI at the decks, in black and white" width="104" height="104"></button><div><p id="rdjs"></p><dl id="rfacts"></dl></div></div>
   <div id="rlinks" hidden><a id="rpage" class="go" target="_blank" rel="noopener">Its page</a><a id="rget" class="go" target="_blank" rel="noopener">Download</a><button id="rlook">Open in Files</button></div>
  </div>
 </section>
@@ -332,14 +332,14 @@ input[type=range]::-moz-range-thumb{width:22px;height:16px;border-radius:0;backg
 #dlgB ul{list-style:none;margin:0;padding:0;max-height:46vh;overflow-y:auto}#dlgB li{padding:8px;display:grid;gap:8px;border-bottom:2px solid #1c2c50}#dlgB li:last-child{border:0}#dlgB li>div:first-child:not(.acts){display:flex;justify-content:space-between;gap:10px}
 #dlgB b{font-weight:400;overflow-wrap:anywhere}#dlgB i{font-style:normal;color:#a9c4f0;font-size:15px;white-space:nowrap}#dlgB li button{color:#000}#dlgB li .pick{background:none;border:0;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;white-space:normal;padding:0 4px;width:100%}#dlgB .none{color:#cfe0ff;line-height:1.5}
 </style>
-<dialog id="djw" class="win" aria-labelledby="djt"><header><button id="djx" aria-label="Close"></button><h2 id="djt">On the decks</h2></header><div><img id="djl" alt="One of JSI at the decks, in black and white"><button id="djn">Next photo</button></div></dialog>
+<dialog id="djw" class="win" aria-labelledby="djt"><header><button id="djx" aria-label="Close"></button><h2 id="djt">On the decks</h2></header><div><img id="djl" alt="One of JSI at the decks, in black and white"><p id="djq" class="well lcd"></p><button id="djn">Next picture</button></div></dialog>
 <dialog id="dlg" class="win" aria-labelledby="dlgT"><header><button id="dlgX" aria-label="Close"></button><h2 id="dlgT"></h2></header><div id="dlgB"></div></dialog>
 <input type="file" id="fList" hidden>
 <input type="file" id="fWeb" multiple hidden>
 <script>
 // Change the version here with every release. On GitHub Pages it is added to each file's address, so a browser never
 // mixes a new page with old code it saved earlier.
-const JSIAMP = '1.6.1', FRESH = location.hostname.endsWith('github.io') || location.hash === '#fresh' ? '?v=' + JSIAMP : ''
+const JSIAMP = '1.7', FRESH = location.hostname.endsWith('github.io') || location.hash === '#fresh' ? '?v=' + JSIAMP : ''
 if (FRESH) {
   const map = document.createElement('script'); map.type = 'importmap'
   map.textContent = JSON.stringify({ imports: Object.fromEntries(['decode', 'dj', 'engine', 'files', 'formats', 'lha', 'lists', 'radio', 'samples', 'sources', 'trackers', 'tune', 'web'].map(f => ['./' + f + '.js', './' + f + '.js' + FRESH])) })

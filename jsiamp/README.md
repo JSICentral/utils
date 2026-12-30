@@ -29,7 +29,7 @@ Keys: Z previous, X play, C pause, V stop, B next, K add to a playlist, S shuffl
 - `mp3worker.js`: makes MP3s.
 - `web.js`: the Web screen.
 - `radio.js`: JSI Radio and its stations.
-- `dj.js` and `dj/`: the JSI DJ photos. They are personal photos, not covered by the MIT licence, so please don't reuse them.
+- `dj.js` and `dj/`: the JSI DJ photos, radio logos and banter. The photos and logos are not covered by the MIT licence, so please don't reuse them.
 - `sources.js`: where Radio and Surprise me find tunes.
 - `lists.js`: saved playlists.
 - `formats.js`: works out what a file is, and converts IFF samples.
