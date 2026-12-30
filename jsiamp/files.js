@@ -1,7 +1,7 @@
 // The Files screen: everything in the folder, with a viewer that explains Amiga files.
 import { identify, words, hex, size } from './decode.js'
 import { guess, sniff } from './formats.js'
-import { modSamples, sampleWav, fileName, zipUp } from './samples.js'
+import { tuneSamples, sampleWav, fileName, zipUp } from './samples.js'
 const $ = id => document.getElementById(id)
 const LABEL = [[/\.info$/i, 'icon'], [/\.slave$/i, 'slave'], [/\.(zip|lha|lzh|lzx)$/i, 'archive'], [/\.(adf|dms)$|(^|\/)disk\.\d+$/i, 'disk'], [/\.(txt|nfo|diz|doc|guide|readme|asc)$|(^|\/)read.?me[^/]*$/i, 'text'], [/\.(iff|ilbm|lbm|png|jpe?g|gif)$/i, 'picture']]
 const label = p => { const n = p.split('/').pop(), l = LABEL.find(x => x[0].test(p)); if (l) return l[1]; const g = guess(n); return g === 'mod' ? 'mod' : g === 'audio' || g === 'sample' ? 'sound' : '' }
@@ -41,7 +41,8 @@ export function filesScreen({ addTunes, playTune, hushTune }) {
       if (tunes.length) button(`Add ${tunes.length} tune${tunes.length > 1 ? 's' : ''} to the playlist`, async b => { b.disabled = true; const out = []; for (const k of tunes) try { out.push([new File([await k.get()], k.path.split('/').pop()), k.path]) } catch {} ; await addTunes(out); b.textContent = `Added ${out.length}` })
     }
     if (tune) button('Play it', () => playTune(new File([u], i.path.split('/').pop()), i.path))
-    if (tune === 'mod') { let s = null; try { s = modSamples(u) } catch {} if (s) button('Extract samples', b => extract(i.path.split('/').pop(), s, b)); else r.text = (r.text ? r.text + '\n\n' : '') + 'Samples can only be extracted from ProTracker-style .mod files so far.'; button('Export to MP3', b => toMp3(i.path.split('/').pop(), u, b)) }
+    if (tune === 'mod') { let s = null; try { s = tuneSamples(u) } catch (e) { console.warn(e) } if (s?.names) { const l = s.names.map((x, k) => [k + 1, x]).filter(x => x[1].trim()); r.text = l.length ? 'Sample names\n\n' + l.map(([k, x]) => String(k).padStart(2, '0') + ' ' + x).join('\n') : '' }
+      if (s) button('Extract samples', b => extract(i.path.split('/').pop(), s, b)); else r.text = (r.text ? r.text + '\n\n' : '') + 'Samples can be extracted from MOD, S3M, XM and IT tunes, but not from this one.'; button('Export to MP3', b => toMp3(i.path.split('/').pop(), u, b)) }
     r.facts.push(['Size', size(u.length)]); show(r)
   }
   // For an archive or disk, pull the useful bits out of the files inside: who made it, what it needs, and the readme
@@ -94,8 +95,8 @@ export function filesScreen({ addTunes, playTune, hushTune }) {
     const box = $('smp'); if (!box.hidden) return pick('read')
     const ticks = list.map(() => true), bar = document.createElement('div'), all = document.createElement('button'), save = document.createElement('button'), sp = document.createElement('select'), msg = document.createElement('p'), ul = document.createElement('ul'), boxes = []
     const upd = () => { const n = ticks.filter(Boolean).length; all.textContent = n === list.length ? 'Untick all' : 'Tick all'; save.textContent = `Save ${n} sample${n === 1 ? '' : 's'}`; save.disabled = !n }
-    let plain = false; const infos = [], info = () => list.forEach((s, k) => { infos[k].textContent = `${plain ? 'C-2' : s.note || 'not used'}  ${(s.data.length / (plain ? s.base : s.rate)).toFixed(2)}s${s.loopFrom >= 0 ? ' loops' : ''}${s.cut ? ' cut short' : ''}` })
-    sp.setAttribute('aria-label', 'Sample speed'); sp.append(new Option('Speed: as in the tune', ''), new Option('Speed: Amiga C-2', '1')); sp.onchange = () => { plain = !!sp.value; quiet(); info() }
+    let plain = false; const infos = [], info = () => list.forEach((s, k) => { infos[k].textContent = `${plain ? s.std : s.note || 'not used'}  ${(s.data.length / (plain ? s.base : s.rate)).toFixed(2)}s${s.loopFrom >= 0 ? ' loops' : ''}${s.cut ? ' cut short' : ''}` })
+    sp.setAttribute('aria-label', 'Sample speed'); sp.append(new Option('Speed: as in the tune', ''), new Option('Speed: ' + (list[0].std === 'C-2' ? 'Amiga C-2' : 'standard C-5'), '1')); sp.onchange = () => { plain = !!sp.value; quiet(); info() }
     msg.textContent = 'Saves WAV files, packed in a zip.'; msg.setAttribute('role', 'status')
     all.onclick = () => { const v = !ticks.every(Boolean); ticks.fill(v); boxes.forEach(b => b.checked = v); upd() }
     save.onclick = async () => {

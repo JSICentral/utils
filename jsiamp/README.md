@@ -8,7 +8,7 @@ A music player for your old Amiga tunes, inspired by [AmigaAMP](https://www.amig
 
 - **Player:** mods (ProTracker, MED, XM, S3M, IT and more), wavs, mp3s and Amiga IFF samples. It has a playlist, a spectrum display, an equaliser and a tracker view that scrolls with the tune.
 - **Files:** shows what's inside zips, disk images, Workbench `.info` icons, WHDLoad slaves and text files. It can list LHA archives, but most need unpacking first.
-- **Extract samples:** saves the samples from a ProTracker-style mod as WAVs, in a zip.
+- **Extract samples:** saves the samples from MOD, S3M, XM and IT tunes as WAVs, in a zip.
 - **Export to MP3:** turns a mod into an MP3.
 - **Web:** links to The Mod Archive, Amiga Music Preservation and Modland. Drag a tune's download link from one of those sites onto JSIAmp, or paste it, and it plays. Surprise me picks a random one.
 - **About:** version, crew, keys and formats.
@@ -22,7 +22,7 @@ Keys: Z previous, X play, C pause, V stop, B next, K keep, S shuffle.
 - `app.js`: the player and playlist.
 - `engine.js`, `worker.js`: play modules.
 - `files.js`, `decode.js`: the Files screen and the Amiga file formats.
-- `samples.js`: extracts samples.
+- `samples.js`, `trackers.js`: extract samples.
 - `mp3worker.js`: makes MP3s.
 - `web.js`: the Web screen.
 - `formats.js`: works out what a file is, and converts IFF samples.

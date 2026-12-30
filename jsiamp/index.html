@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>JSIAmp</title>
-<meta name="claude:search" content="JSIAmp, an Amiga Workbench-style music player in the spirit of AmigaAMP and Winamp. Open a folder of MOD, XM, MED, WAV, MP3 and IFF 8SVX files and play them in the browser, with a playlist, spectrum analyser, ten-band equaliser and a scrolling tracker pattern view. Star the tunes worth keeping. A Files screen opens zips, disk images, Workbench .info icons, WHDLoad slaves and text files to show what they are, and pulls the samples out of ProTracker mods as WAVs or saves a whole tune as an MP3. A Web screen searches online mod archives. Grey Workbench windows on a blue desktop.">
+<meta name="claude:search" content="JSIAmp, an Amiga Workbench-style music player in the spirit of AmigaAMP and Winamp. Open a folder of MOD, XM, MED, WAV, MP3 and IFF 8SVX files and play them in the browser, with a playlist, spectrum analyser, ten-band equaliser and a scrolling tracker pattern view. Star the tunes worth keeping. A Files screen opens zips, disk images, Workbench .info icons, WHDLoad slaves and text files to show what they are, and pulls the samples out of MOD, S3M, XM and IT tunes as WAVs or saves a whole tune as an MP3. A Web screen searches online mod archives. Grey Workbench windows on a blue desktop.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 @font-face{font-family:Workbench;src:url(lib/workbench.woff2) format("woff2");font-display:block}
@@ -273,10 +273,10 @@ input[type=range]::-moz-range-thumb{width:22px;height:16px;border-radius:0;backg
 <script>
 // Change the version here with every release. On GitHub Pages it is added to each file's address, so a browser never
 // mixes a new page with old code it saved earlier.
-const JSIAMP = '1.1', FRESH = location.hostname.endsWith('github.io') || location.hash === '#fresh' ? '?v=' + JSIAMP : ''
+const JSIAMP = '1.2', FRESH = location.hostname.endsWith('github.io') || location.hash === '#fresh' ? '?v=' + JSIAMP : ''
 if (FRESH) {
   const map = document.createElement('script'); map.type = 'importmap'
-  map.textContent = JSON.stringify({ imports: Object.fromEntries(['decode', 'engine', 'files', 'formats', 'samples', 'tune', 'web'].map(f => ['./' + f + '.js', './' + f + '.js' + FRESH])) })
+  map.textContent = JSON.stringify({ imports: Object.fromEntries(['decode', 'engine', 'files', 'formats', 'samples', 'trackers', 'tune', 'web'].map(f => ['./' + f + '.js', './' + f + '.js' + FRESH])) })
   document.head.append(map)
 }
 { const s = document.createElement('script'); s.type = 'module'; s.src = 'app.js' + FRESH; document.body.append(s) }

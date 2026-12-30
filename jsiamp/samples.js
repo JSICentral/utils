@@ -1,4 +1,5 @@
-// Pulls the samples out of a ProTracker-style .mod and saves them as WAVs.
+// Pulls the samples out of tunes and saves them as WAVs. ProTracker-style MODs are read here, the rest in trackers.js.
+import { s3m, xm, it } from './trackers.js'
 const T = (u, o, n) => String.fromCharCode(...u.subarray(o, o + n))
 const CLOCK = 3546895 // PAL Amiga: samples per second = CLOCK / period
 const C2 = 428, NOTES = ['C-', 'C#', 'D-', 'D#', 'E-', 'F-', 'F#', 'G-', 'G#', 'A-', 'A#', 'B-']
@@ -43,13 +44,19 @@ export function modSamples(u) {
 }
 function speeds(per, fine) {
   const f = 2 ** (fine / 96), base = Math.round(CLOCK / C2 * f)
-  return { base, rate: per ? Math.round(CLOCK / per * f) : base, note: per ? noteName(per) : '', root: per ? Math.max(0, Math.min(127, 60 + semis(per))) : 60 }
+  return { std: 'C-2', base, rate: per ? Math.round(CLOCK / per * f) : base, note: per ? noteName(per) : '', root: per ? Math.max(0, Math.min(127, 60 + semis(per))) : 60 }
 }
-// Same 8-bit data, nothing resampled. Loop points go in a "smpl" block, which trackers and samplers read.
-export function sampleWav(s, plain) { // plain: at the Amiga's standard C-2 instead of the speed heard in the tune
-  const rate = plain ? s.base : s.rate, n = s.data.length, pad = n & 1, loop = s.loopFrom >= 0, u = new Uint8Array(44 + n + pad + (loop ? 68 : 0)), d = new DataView(u.buffer), w = (o, t) => { for (let i = 0; i < t.length; i++) u[o + i] = t.charCodeAt(i) }
-  w(0, 'RIFF'); d.setUint32(4, u.length - 8, true); w(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, rate, true); d.setUint32(28, rate, true); d.setUint16(32, 1, true); d.setUint16(34, 8, true); w(36, 'data'); d.setUint32(40, n, true)
-  for (let i = 0; i < n; i++) u[44 + i] = s.data[i] ^ 128
+// The samples of any tune we can read: MOD, S3M, XM or IT. null for other formats.
+export function tuneSamples(u) {
+  for (const f of [s3m, xm, it]) { const l = f(u); if (l) return l.length ? l : null }
+  return modSamples(u)
+}
+// The same data, nothing resampled. Loop points go in a "smpl" block, which trackers and samplers read.
+export function sampleWav(s, plain) { // plain: at the format's standard note instead of the speed heard in the tune
+  const rate = plain ? s.base : s.rate, wide = s.data instanceof Int16Array, ch = s.right ? 2 : 1, step = ch * (wide ? 2 : 1), len = s.data.length, n = len * step, pad = n & 1, loop = s.loopFrom >= 0
+  const u = new Uint8Array(44 + n + pad + (loop ? 68 : 0)), d = new DataView(u.buffer), w = (o, t) => { for (let i = 0; i < t.length; i++) u[o + i] = t.charCodeAt(i) }
+  w(0, 'RIFF'); d.setUint32(4, u.length - 8, true); w(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, ch, true); d.setUint32(24, rate, true); d.setUint32(28, rate * step, true); d.setUint16(32, step, true); d.setUint16(34, wide ? 16 : 8, true); w(36, 'data'); d.setUint32(40, n, true)
+  for (let c = 0; c < ch; c++) { const a = c ? s.right : s.data; for (let i = 0, o = 44 + c * (wide ? 2 : 1); i < len; i++, o += step) if (wide) d.setInt16(o, a[i] || 0, true); else u[o] = a[i] ^ 128 }
   if (loop) { const o = 44 + n + pad; w(o, 'smpl'); d.setUint32(o + 4, 60, true); d.setUint32(o + 16, Math.round(1e9 / rate), true); d.setUint32(o + 20, plain ? 60 : s.root, true); d.setUint32(o + 36, 1, true); d.setUint32(o + 52, s.loopFrom, true); d.setUint32(o + 56, s.loopTo - 1, true) }
   return u
 }
