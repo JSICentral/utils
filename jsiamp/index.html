@@ -30,7 +30,8 @@ button:active,button[aria-pressed=true]{border-color:var(--ink) var(--lit) var(-
 <body>
 <style>
 #bar{background:#fff;border-bottom:2px solid #000;display:flex;gap:16px;justify-content:space-between;align-items:center;padding:4px 10px;flex:none}
-#bar nav{display:flex;gap:4px}#bar nav button{min-height:44px;min-width:76px}
+#bar nav{display:flex;gap:4px}#bar nav button{min-height:44px;min-width:76px}#bar h1{white-space:nowrap}
+@media(max-width:480px){#bar{gap:8px;padding:4px 6px}#bar nav{gap:2px}#bar nav button{min-width:0;padding:0 7px}}
 #bar h1{font:inherit;margin:0}
 #desk{flex:1;display:grid;gap:10px;padding:10px;grid-template-columns:minmax(0,1fr);align-content:start}
 @media(min-width:700px){
@@ -40,7 +41,7 @@ button:active,button[aria-pressed=true]{border-color:var(--ink) var(--lit) var(-
 }
 body.over{outline:6px dashed var(--hot);outline-offset:-8px}
 </style>
-<div id="bar"><h1>JSIAmp 1.0</h1><nav><button id="toPlay" aria-pressed="true">Player</button><button id="toFiles" aria-pressed="false">Files</button><button id="toWeb" aria-pressed="false">Web</button></nav></div>
+<div id="bar"><h1>JSIAmp <span class="ver"></span></h1><nav><button id="toPlay" aria-pressed="true">Player</button><button id="toFiles" aria-pressed="false">Files</button><button id="toWeb" aria-pressed="false">Web</button><button id="toAbout" aria-pressed="false">About</button></nav></div>
 <main id="desk">
 
 <style>
@@ -226,6 +227,45 @@ input[type=range]::-moz-range-thumb{width:22px;height:16px;border-radius:0;backg
 <section class="win" aria-label="Got a link to a tune">
  <header><h2>Got a link to a tune?</h2></header>
  <div class="in"><p id="wlhint"></p><label><span id="wllab">Paste a Mod Archive or AMP link</span><input id="wl" type="url" placeholder="https://" autocomplete="off"></label><p id="wlout" role="status"></p></div>
+</section>
+</div>
+</main>
+
+<style>
+#about:not([hidden]){flex:1;padding:10px;display:grid;gap:10px;grid-template-columns:minmax(0,1fr);align-content:start;width:100%;max-width:1100px;margin:0 auto}
+#about .in{padding:14px;display:grid;gap:12px;align-content:start}#about p{margin:0;line-height:1.45}
+#hero{padding:22px 14px 18px;text-align:center;display:grid;gap:8px}
+#hero b{font-weight:400;font-size:clamp(72px,18vw,132px);line-height:.95;background:linear-gradient(#ff2a00,#ff8a00 28%,#ffe08a 48%,#fff 52%,#8fd0ff 58%,#2a5fd0);-webkit-background-clip:text;background-clip:text;color:transparent}
+#hero p{color:#e4edff}#hero p+p{color:#ffb35c}
+#about dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:0;line-height:1.35}#about dt{color:#003a7a}#about dd{margin:0}
+#about .links{display:flex;flex-wrap:wrap;gap:6px}#about p a{color:#003a7a}
+@media(min-width:760px){#about .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}}#about .pair{display:grid;gap:10px}
+</style>
+<main id="about" hidden>
+<section class="win" aria-label="About JSIAmp">
+ <header><h2>About JSIAmp</h2></header>
+ <div class="in">
+  <div id="hero" class="well lcd"><b>JSI</b><p>JSIAmp <span class="ver"></span>, December 2026</p><p>Jam and Spen Incorporated</p></div>
+  <p>A player for old Amiga tunes, and a way to see what's inside the files they came with. Your files stay on your computer.</p>
+  <div class="links"><a class="go main" href="https://github.com/JSICentral/utils/tree/main/jsiamp" target="_blank" rel="noopener">JSIAmp on GitHub</a><a class="go" href="https://github.com/JSICentral/utils/issues" target="_blank" rel="noopener">Report a problem</a><a class="go" href="https://github.com/JSICentral/demos" target="_blank" rel="noopener">JSI demos</a><a class="go" href="https://github.com/JSICentral/games" target="_blank" rel="noopener">JSI games</a></div>
+ </div>
+</section>
+<div class="pair">
+<section class="win" aria-label="The crew">
+ <header><h2>The crew</h2></header>
+ <div class="in"><dl><dt>Spen</dt><dd>Ideas, archives, graphics, web design and code</dd><dt>Jam</dt><dd>Music, sound effects, code and video</dd><dt>Creavy</dt><dd>Graphics</dd><dt>Clawed</dt><dd>Lead coder</dd><dt>Ty</dt><dd>Comedy and foolishness</dd></dl></div>
+</section>
+<section class="win" aria-label="What it plays">
+ <header><h2>What it plays</h2></header>
+ <div class="in"><p>MOD, XM, S3M, IT, MED, OKT, MTM, STM, 669 and about 50 other tracker formats. Also WAV, MP3, AIFF and Amiga IFF 8SVX samples.</p><p>It can't play AHX, HivelyTracker (HVL), SID or YM tunes.</p></div>
+</section>
+<section class="win" aria-label="Keys">
+ <header><h2>Keys</h2></header>
+ <div class="in"><dl><dt>X</dt><dd>Play</dd><dt>C or Space</dt><dd>Pause</dd><dt>V</dt><dd>Stop</dd><dt>Z and B</dt><dd>Previous and next tune</dd><dt>Left and right</dt><dd>Skip 5 seconds</dd><dt>K</dt><dd>Keep this tune</dd><dt>S</dt><dd>Shuffle</dd></dl></div>
+</section>
+<section class="win" aria-label="Thanks">
+ <header><h2>Thanks</h2></header>
+ <div class="in"><p>Inspired by <a href="https://www.amigaamp.de/" target="_blank" rel="noopener">AmigaAMP</a> by Thomas Wenzel.</p><p>Built with <a href="https://lib.openmpt.org/" target="_blank" rel="noopener">libopenmpt</a>, <a href="https://github.com/DrSnuggles/chiptune" target="_blank" rel="noopener">chiptune3</a>, the <a href="https://lame.sourceforge.io/" target="_blank" rel="noopener">LAME</a> MP3 encoder, <a href="https://github.com/arseneyr/wasm-media-encoders" target="_blank" rel="noopener">wasm-media-encoders</a> and the <a href="https://github.com/jenskutilek/homecomputer-fonts" target="_blank" rel="noopener">Workbench</a> font. Our own code is under the MIT licence. <a href="https://github.com/JSICentral/utils/blob/main/jsiamp/lib/LICENSES.txt" target="_blank" rel="noopener">All the licences</a></p></div>
 </section>
 </div>
 </main>

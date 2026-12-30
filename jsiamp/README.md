@@ -11,6 +11,7 @@ A music player for your old Amiga tunes, inspired by [AmigaAMP](https://www.amig
 - **Extract samples:** saves the samples from a ProTracker-style mod as WAVs, in a zip.
 - **Export to MP3:** turns a mod into an MP3.
 - **Web:** links to The Mod Archive, Amiga Music Preservation and Modland. Drag a tune's download link from one of those sites onto JSIAmp, or paste it, and it plays. Surprise me picks a random one.
+- **About:** version, crew, keys and formats.
 
 Stars, volume and other settings are remembered in your own browser.
 

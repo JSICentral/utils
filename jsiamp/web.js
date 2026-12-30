@@ -1,5 +1,6 @@
 // The Web screen. The archives open in a new tab. A pasted link can also play here, if this page and the archive both allow it:
 // a page on claude.ai may never fetch from other sites, and elsewhere it is up to each archive.
+import { isText } from './decode.js'
 const $ = id => document.getElementById(id), q = encodeURIComponent
 const SITES = [
   { name: 'The Mod Archive', luck: ['https://api.modarchive.org/downloads.php?moduleid=', 211000], about: 'Mods of every kind, with ratings. Press the green arrow by a tune to download it.', links: [
@@ -25,6 +26,8 @@ async function grab(url, name) {
   if (+r.headers.get('content-length') > 5e7) throw Error('That file is too big.')
   const buf = await r.arrayBuffer(), u = new Uint8Array(buf), gz = u[0] === 0x1f && u[1] === 0x8b
   if (/^\s*<(!doctype|html|\?xml)/i.test(new TextDecoder().decode(u.subarray(0, 200)))) throw Error('That link goes to a web page, not a tune.')
+  // The Mod Archive answers a wrong number with a line of text, not an error
+  if (isText(u)) throw Error('The site sent a message, not a tune: ' + new TextDecoder().decode(u.subarray(0, 100)).trim())
   if (/^tune \d+\.mod$/.test(name)) { // the address only gave a number: use the title inside the tune
     const at = (o, n) => new TextDecoder('latin1').decode(u.subarray(o, o + n)), clean = s => s.replace(/\0.*/s, '').replace(/[^\p{L}\p{N} ._()'!-]+/gu, ' ').replace(/\s+/g, ' ').trim()
     const [t, ext] = gz ? ['', ''] : at(0, 15) === 'Extended Module' ? [at(17, 20), 'xm'] : at(0, 4) === 'IMPM' ? [at(4, 26), 'it'] : at(44, 4) === 'SCRM' ? [at(0, 28), 's3m'] : /^MMD\d/.test(at(0, 4)) ? ['', 'med'] : [at(0, 20), 'mod']
@@ -34,7 +37,7 @@ async function grab(url, name) {
   name = said || name; return new File([buf], gz && !/\.gz$/i.test(name) ? name + '.gz' : name)
 }
 const nameOf = s => { try { const u = new URL(s), id = u.href.match(/(\d+)\D*$/)?.[1]; return decodeURIComponent(u.hash.slice(1)) || (/\.php$|^\/module\//.test(u.pathname) ? `tune ${id}.mod` : decodeURIComponent(u.pathname.split('/').pop())) || 'tune.mod' } catch { return 'tune.mod' } }
-export function webScreen({ playFile, ready }) {
+export function webScreen({ playFile, ready, canPlay }) {
   const live = []
   for (const s of SITES) {
     const box = document.createElement('article'), h = document.createElement('h3'), p = document.createElement('p'), d = document.createElement('div')
@@ -43,9 +46,10 @@ export function webScreen({ playFile, ready }) {
       const b = document.createElement('button'); b.textContent = 'Surprise me'; b.setAttribute('aria-label', 'Play a random tune from ' + s.name)
       b.onclick = async () => {
         ready(); b.disabled = true; $('webmsg').textContent = 'Finding something...'; let end = 'No luck that time. Try again.'
-        for (let k = 0; k < 6; k++) { // some numbers have no tune
+        for (let k = 0; k < 12; k++) { // some numbers have no tune, and a few tunes are in formats the engine can't play
           const id = 1 + Math.random() * s.luck[1] | 0
-          try { if (await playFile(await grab(s.luck[0] + id, `tune ${id}.mod`))) { end = ''; break } } catch (e) { if (/does not let/.test(e.message)) { end = 'Could not reach that site.'; break } }
+          try { const f = await grab(s.luck[0] + id, `tune ${id}.mod`), raw = /\.gz$/i.test(f.name) ? new File([await new Response(f.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()], f.name.slice(0, -3)) : f
+            if (await canPlay(raw) && await playFile(raw)) { end = ''; break } } catch (e) { if (/does not let/.test(e.message)) { end = 'Could not reach that site.'; break } }
         }
         $('webmsg').textContent = end; b.disabled = false
       }

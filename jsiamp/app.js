@@ -3,6 +3,7 @@ import { jsiTune } from './tune.js'
 import { filesScreen } from './files.js'
 import { webScreen } from './web.js'
 
+const VERSION = '1.1'
 const $ = id => document.getElementById(id)
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('jsiamp.' + k)) ?? d } catch { return d } }, set(k, v) { try { localStorage.setItem('jsiamp.' + k, JSON.stringify(v)) } catch {} } }
 const mmss = s => { s = Math.max(0, Math.floor(s || 0)); return `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}` }
@@ -67,8 +68,14 @@ engine.catch(() => say('The mod player could not start in this browser. Wavs and
 const AHEAD = 12, BLOCKS = 25
 let gen = 0, queue = [], due = 0, asked = 0, ended = false, basePos = 0
 let loadId = 0, waitMeta = null, pats = new Map(), wanted = new Set()
+const probes = new Map(); let probeId = 0
+async function canPlay(file) {
+  await engine; const buf = await file.arrayBuffer(), id = ++probeId
+  return new Promise(r => { probes.set(id, r); send({ cmd: 'probe', id, buf }) })
+}
 function fromEngine(m) {
   if (m.cmd === 'meta' || m.cmd === 'fail') { if (m.id === loadId && waitMeta) { const f = waitMeta; waitMeta = null; f(m.cmd === 'meta' ? m : null) } }
+  else if (m.cmd === 'probed') { probes.get(m.id)?.(m.ok); probes.delete(m.id) }
   else if (m.cmd === 'pattern') { if (m.id === loadId) pats.set(m.p, m.rows) }
   else if (m.cmd === 'chunk' && m.gen === gen) {
     asked--; health.ms += m.ms; health.made += m.n / ctx.sampleRate
@@ -348,11 +355,11 @@ async function take(l) {
   if (l.length && other === l.length) { route('files'); if (fresh.length === 1) screen.look(fresh[0]) } else if (other) say($('msg').textContent.replace(/Skipped .*/, `${other} other file${other > 1 ? 's are' : ' is'} on the Files screen.`))
 }
 function route(to) {
-  if (!['files', 'web'].includes(to)) to = 'player'
-  for (const [name, page, tab] of [['player', 'desk', 'toPlay'], ['files', 'fscr', 'toFiles'], ['web', 'web', 'toWeb']]) { $(page).hidden = name !== to; $(tab).setAttribute('aria-pressed', name === to) }
+  if (!['files', 'web', 'about'].includes(to)) to = 'player'
+  for (const [name, page, tab] of [['player', 'desk', 'toPlay'], ['files', 'fscr', 'toFiles'], ['web', 'web', 'toWeb'], ['about', 'about', 'toAbout']]) { $(page).hidden = name !== to; $(tab).setAttribute('aria-pressed', name === to) }
   if (location.hash !== '#' + to) history.replaceState(null, '', '#' + to)
 }
-$('toPlay').onclick = () => route('player'); $('toFiles').onclick = () => route('files'); $('toWeb').onclick = () => route('web')
+$('toPlay').onclick = () => route('player'); $('toFiles').onclick = () => route('files'); $('toWeb').onclick = () => route('web'); $('toAbout').onclick = () => route('about')
 addEventListener('hashchange', () => route(location.hash.slice(1))); if (location.hash.length > 1) route(location.hash.slice(1))
 async function playNew(l) { // add files, then play the first tune among them
   const had = new Set(all); await take(l)
@@ -360,7 +367,7 @@ async function playNew(l) { // add files, then play the first tune among them
   if (t) { route('player'); play(t) }
   return !!t
 }
-const dropLink = webScreen({ ready: wake, playFile: f => playNew([[f, f.name]]) })
+const dropLink = webScreen({ ready: wake, canPlay, playFile: f => playNew([[f, f.name]]) })
 $('bring').onclick = () => { wake(); $('fWeb').click() }
 $('fWeb').onchange = async e => {
   const l = [...e.target.files].map(f => [f, f.name]); e.target.value = ''; if (l.length) playNew(l)
@@ -454,6 +461,7 @@ function tick(t) {
 
 /* ---------- start ---------- */
 { const f = new File([jsiTune()], 'mod.hello workbench'); all.push({ id: 'jsi-demo', demo: true, file: f, path: 'Built-in JSI test tune', name: f.name, title: 'hello workbench', kind: 'mod', size: f.size, secs: 0 }) }
+for (const e of document.querySelectorAll('.ver')) e.textContent = VERSION
 draw(); cue(all[0]); say('Open your folder, or drop it anywhere on this page. Nothing is uploaded.')
 requestAnimationFrame(tick); link()
 window.JSIAmp = { add, play, state: () => ({ mode, playing, paused, at: where(), name: cur?.name, queue: queue.length, meta }), tap: () => { an.getByteTimeDomainData(wave); return Math.max(...wave) - 128 } }

@@ -41,7 +41,7 @@ export function filesScreen({ addTunes, playTune, hushTune }) {
       if (tunes.length) button(`Add ${tunes.length} tune${tunes.length > 1 ? 's' : ''} to the playlist`, async b => { b.disabled = true; const out = []; for (const k of tunes) try { out.push([new File([await k.get()], k.path.split('/').pop()), k.path]) } catch {} ; await addTunes(out); b.textContent = `Added ${out.length}` })
     }
     if (tune) button('Play it', () => playTune(new File([u], i.path.split('/').pop()), i.path))
-    if (tune === 'mod') { button('Export to MP3', b => toMp3(i.path.split('/').pop(), u, b)); let s = null; try { s = modSamples(u) } catch {} if (s) button('Extract samples', b => extract(i.path.split('/').pop(), s, b)); else r.text = (r.text ? r.text + '\n\n' : '') + 'Samples can only be extracted from ProTracker-style .mod files so far.' }
+    if (tune === 'mod') { let s = null; try { s = modSamples(u) } catch {} if (s) button('Extract samples', b => extract(i.path.split('/').pop(), s, b)); else r.text = (r.text ? r.text + '\n\n' : '') + 'Samples can only be extracted from ProTracker-style .mod files so far.'; button('Export to MP3', b => toMp3(i.path.split('/').pop(), u, b)) }
     r.facts.push(['Size', size(u.length)]); show(r)
   }
   // For an archive or disk, pull the useful bits out of the files inside: who made it, what it needs, and the readme

@@ -36,6 +36,12 @@ export async function makeEngine(post) {
         orders: L._openmpt_module_get_num_orders(mod), dur: L._openmpt_module_get_duration_seconds(mod),
         smp: ins.some(s => s.trim()) && !smp.some(s => s.trim()) ? ins : smp })
     },
+    probe({ id, buf }) { // could this file be played? Leaves the tune that is playing alone
+      const u = new Uint8Array(buf), p = L._malloc(u.length); L.HEAPU8.set(u, p)
+      const m = L._openmpt_module_create_from_memory(p, u.length, 0, 0, 0); L._free(p)
+      const ok = !!m && L._openmpt_module_get_duration_seconds(m) > 0; if (m) L._openmpt_module_destroy(m)
+      post({ cmd: 'probed', id, ok })
+    },
     seek({ t }) { if (mod) L._openmpt_module_set_position_seconds(mod, t) },
     render({ gen, blocks }) {
       if (!mod) return
